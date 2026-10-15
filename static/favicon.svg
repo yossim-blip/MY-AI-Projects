@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1a2b1a"/>
+      <stop offset="100%" stop-color="#0d1a0d"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#20c997"/>
+      <stop offset="100%" stop-color="#66ff99"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background rounded square -->
+  <rect width="64" height="64" rx="13" fill="url(#bg)"/>
+
+  <!-- Subtle grid lines -->
+  <line x1="6" y1="48" x2="58" y2="48" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
+  <line x1="6" y1="36" x2="58" y2="36" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
+  <line x1="6" y1="24" x2="58" y2="24" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
+
+  <!-- Candlestick 1 — red (down) -->
+  <line x1="13" y1="41" x2="13" y2="52" stroke="#f87171" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="10" y="43" width="6" height="6" rx="1" fill="#f87171"/>
+
+  <!-- Candlestick 2 — green (up) -->
+  <line x1="26" y1="33" x2="26" y2="48" stroke="#4ade80" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="23" y="35" width="6" height="9" rx="1" fill="#4ade80"/>
+
+  <!-- Candlestick 3 — green (up) -->
+  <line x1="39" y1="21" x2="39" y2="38" stroke="#4ade80" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="36" y="23" width="6" height="11" rx="1" fill="#4ade80"/>
+
+  <!-- Candlestick 4 — green (up, tallest) -->
+  <line x1="52" y1="13" x2="52" y2="28" stroke="#4ade80" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="49" y="15" width="6" height="10" rx="1" fill="#4ade80"/>
+
+  <!-- Rising trend line -->
+  <polyline
+    points="13,46 26,40 39,29 52,19"
+    stroke="url(#line)"
+    stroke-width="2.2"
+    fill="none"
+    stroke-linecap="round"
+    stroke-linejoin="round"/>
+
+  <!-- Arrow head at the end of trend line -->
+  <polygon points="58,14 52,19 55,25" fill="#66ff99" opacity="0.9"/>
+</svg>
