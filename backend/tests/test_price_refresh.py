@@ -113,3 +113,15 @@ def test_api_stocks_exposes_last_updated(db, monkeypatch):
     row = next(r for r in client.get("/api/stocks").json() if r["symbol"] == SYMBOL)
     assert row["last_updated"] == _last_updated(db)
     assert len(row["last_updated"]) == len("YYYY-MM-DD HH:MM")
+
+
+def test_refresh_all_reports_per_symbol_errors(db, monkeypatch):
+    """A failing Yahoo call must come back as status=error (the UI shows it), not ok."""
+    monkeypatch.setattr(stock_service, "ticker", lambda _s: FailingTicker())
+
+    from main import app
+    res = TestClient(app).post("/api/refresh-all")
+
+    assert res.status_code == 200
+    assert res.json()[SYMBOL] == {"status": "error", "error": "SSL certificate problem"}
+    assert _last_updated(db) is None

@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Fixed (refresh failures were invisible)
+- **Refresh All reported success even when every symbol failed.** The dashboard
+  now shows a red toast listing failed symbols and the first error; the server
+  also logs each failure.
+- **Refresh endpoints blocked the whole server.** `/api/refresh-all` and
+  `/api/stocks/{symbol}/refresh` are now sync handlers run in a worker thread.
+- **`start.bat` left an orphaned uvicorn worker holding port 8088**, so requests
+  could hit a stale server. It now kills the whole process tree (`taskkill /T`).
+
 ### Fixed (stale prices)
 - **Prices stopped updating behind the corporate TLS-inspecting proxy.** yfinance
   uses curl_cffi, which ignores the Windows certificate store, so every Yahoo

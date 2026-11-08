@@ -563,8 +563,16 @@ async function refreshAll() {
   btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Refreshing\u2026';
   try {
     const results = await apiFetch('/api/refresh-all', { method: 'POST' });
-    const total = Object.values(results).reduce((sum, r) => sum + (r.new_records || 0), 0);
-    showToast(`Refreshed ${Object.keys(results).length} stocks, ${total} new records.`, 'success');
+    const entries = Object.entries(results);
+    const failed  = entries.filter(([, r]) => r.status === 'error');
+    const total   = entries.reduce((sum, [, r]) => sum + (r.new_records || 0), 0);
+    if (failed.length) {
+      // Surface per-symbol failures instead of reporting a false success.
+      const names = failed.map(([sym]) => sym).join(', ');
+      showToast(`Refresh failed for ${failed.length}/${entries.length} (${names}): ${failed[0][1].error}`, 'danger');
+    } else {
+      showToast(`Refreshed ${entries.length} stocks, ${total} new records.`, 'success');
+    }
     loadDashboard();
     if (activeTab === 'manage') loadManage();
   } catch (e) {

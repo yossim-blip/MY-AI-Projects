@@ -203,8 +203,10 @@ async def remove_stock(symbol: str):
     return {"status": "ok", "symbol": symbol}
 
 
+# Refresh endpoints are plain `def` so FastAPI runs their blocking Yahoo calls in a
+# worker thread instead of freezing the event loop (and every other request).
 @app.post("/api/stocks/{symbol}/refresh")
-async def refresh_stock(symbol: str):
+def refresh_stock(symbol: str):
     symbol = symbol.upper()
     with get_conn() as conn:
         row = conn.execute("SELECT id FROM stocks WHERE symbol = ?", (symbol,)).fetchone()
@@ -219,7 +221,9 @@ async def refresh_stock(symbol: str):
 
 
 @app.post("/api/refresh-all")
-async def refresh_all():
+def refresh_all():
+    """Refresh every tracked stock. Returns {symbol: {status, new_records|error}};
+    a failure for one symbol is reported (and logged) without aborting the rest."""
     with get_conn() as conn:
         rows = conn.execute("SELECT symbol FROM stocks").fetchall()
 
@@ -230,6 +234,7 @@ async def refresh_all():
             new_records = fetch_and_store_prices(symbol)
             results[symbol] = {"status": "ok", "new_records": new_records}
         except Exception as e:
+            print(f"Refresh failed for {symbol}: {e}")
             results[symbol] = {"status": "error", "error": str(e)}
 
     return results
