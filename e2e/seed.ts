@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
+import { getStorage } from "firebase-admin/storage";
 import { normalizeEmail } from "@shelvx/shared";
 
 const PROJECT = "demo-shelvx";
@@ -9,11 +10,11 @@ const PROJECT = "demo-shelvx";
 /** Admin SDK handles. Refuses to run unless pointed at the local emulators and project `demo-shelvx`. */
 function admin() {
   const project = process.env.GCLOUD_PROJECT ?? process.env.FIREBASE_PROJECT_ID ?? PROJECT;
-  if (project !== PROJECT || !process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+  if (project !== PROJECT || !process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST || !process.env.FIREBASE_STORAGE_EMULATOR_HOST) {
     throw new Error(`seed refuses to run outside the ${PROJECT} emulators`);
   }
-  if (getApps().length === 0) initializeApp({ projectId: PROJECT });
-  return { auth: getAuth(), db: getFirestore() };
+  if (getApps().length === 0) initializeApp({ projectId: PROJECT, storageBucket: `${PROJECT}.appspot.com` });
+  return { auth: getAuth(), db: getFirestore(), bucket: getStorage().bucket() };
 }
 
 /** A unique address for one test. */
@@ -123,4 +124,38 @@ export async function adminCreateItem(hid: string, locationId: string, name: str
     createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(), deletedAt: null, ...extra,
   });
   return ref.id;
+}
+
+/** Storage reference of a file as the app stores it on the item (`FileRef`). */
+export const fileRef = (hid: string, itemId: string, id: string, originalName: string, contentType: string, size = 1000) =>
+  ({ path: `households/${hid}/items/${itemId}/${id}`, contentType, size, originalName });
+
+/** Writes a file to Cloud Storage with the Admin SDK (as if uploaded earlier by someone else). */
+export async function putStoredFile(path: string, data: Buffer, contentType: string): Promise<void> {
+  await admin().bucket.file(path).save(data, { contentType });
+}
+
+/** Files stored for an item, as the server holds them. */
+export async function storedFiles(hid: string, itemId: string): Promise<{ id: string; contentType: string; bytes: Buffer }[]> {
+  const [files] = await admin().bucket.getFiles({ prefix: `households/${hid}/items/${itemId}/` });
+  return Promise.all(files.map(async (f) => ({ id: f.name.split("/").pop()!, contentType: String(f.metadata.contentType), bytes: (await f.download())[0] })));
+}
+
+/** The item document as stored on the server. */
+export async function serverItem(hid: string, itemId: string): Promise<Record<string, any>> {
+  return (await admin().db.doc(`households/${hid}/items/${itemId}`).get()).data() ?? {};
+}
+
+/** Signs in through the Auth emulator and returns an ID token (what the app would send to Storage). */
+export async function idTokenOf(email: string, password: string): Promise<string> {
+  const res = await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password, returnSecureToken: true }),
+  });
+  return ((await res.json()) as { idToken: string }).idToken;
+}
+
+/** HTTP status of reading a stored file through the Storage emulator, with or without a user token. */
+export async function readStoredFileStatus(path: string, idToken: string | null): Promise<number> {
+  const url = `http://${process.env.FIREBASE_STORAGE_EMULATOR_HOST}/v0/b/${PROJECT}.appspot.com/o/${encodeURIComponent(path)}?alt=media`;
+  return (await fetch(url, { headers: idToken ? { Authorization: `Firebase ${idToken}` } : {} })).status;
 }

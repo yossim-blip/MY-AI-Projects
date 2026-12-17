@@ -76,7 +76,7 @@ export function ItemDocuments({ item }: { item: ItemRow }) {
             <li key={d.path} className={`panel ${styles.doc}`}>
               <div className={styles.name}><bdi>{d.originalName}</bdi></div>
               <div className={styles.meta}>
-                {d.contentType === "application/pdf" ? t("files.documents.typePdf") : t("files.documents.typeImage")} · {formatSize(d.size)}
+                {d.contentType === "application/pdf" ? t("files.documents.typePdf") : t("files.documents.typeImage")} · <bdi>{formatSize(d.size)}</bdi>
               </div>
               {confirming === d.path ? (
                 <div className="stack" role="group" aria-label={t("files.documents.removeNamed", { name: d.originalName })}>
