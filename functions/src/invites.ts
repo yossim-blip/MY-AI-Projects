@@ -12,7 +12,7 @@ import {
 import {
   addMember, allowlistId, createHousehold, createProfile, parseSetup, requireCaller, requireId, requireUid, type CallRequest, type Caller,
 } from "./accounts";
-import { parkedRef } from "./access";
+import { isOpen, requireOpenAccount } from "./access";
 import { isSaving } from "./savings";
 
 const DAY_MS = 86_400_000;
@@ -78,7 +78,7 @@ async function look(db: Firestore, tx: Transaction, uid: string, token: unknown,
   const invite = await tx.get(db.doc(`invites/${hashOf(token)}`));
   if (!invite.exists) return null;
   const household = await tx.get(db.doc(`households/${invite.get("householdId") as string}`));
-  if (!household.exists) return null;
+  if (!isOpen(household)) return null;
   const member = (await tx.get(household.ref.collection("members").doc(uid))).exists;
   const problem: InviteProblem | null = invite.get("usedAt") !== null ? "used" : isExpired(invite, now) ? "expired" : null;
   return { invite, household, member, problem };
@@ -113,7 +113,7 @@ export async function accept(db: Firestore, user: Caller, token: unknown, who: B
     if (found.problem) return { status: found.problem };
     if (!user.emailVerified) return { status: "verify_email" };
     const profile = await tx.get(userRef);
-    if ((await tx.get(parkedRef(db, user.uid))).exists) throw new HttpsError("permission-denied", "The account is suspended.");
+    await requireOpenAccount(db, tx, user.uid);
     if (!profile.exists && await isSaving(db, tx)) return { status: "paused" };
 
     tx.update(found.invite.ref, { usedAt: FieldValue.serverTimestamp() });

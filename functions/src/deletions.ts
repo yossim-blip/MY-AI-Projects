@@ -14,7 +14,7 @@ import { allowlistId, requireId, requireUid, type CallRequest } from "./accounts
 import type { AdminDeps } from "./admin/run";
 import { codeOf } from "./alerts/deliver";
 import { requireOwner, waitingInvites } from "./invites";
-import { dropMember } from "./members";
+import { dropMember, withdrawDeletion } from "./members";
 
 const DAY_MS = 86_400_000;
 const requestRef = (db: Firestore, type: DeletionType, target: string): DocumentReference => db.doc(`deletionRequests/${type}_${target}`);
@@ -50,7 +50,7 @@ export async function requestDeletion(db: Firestore, r: CallRequest, now: Date):
     const profile = await tx.get(db.doc(`users/${uid}`));
     if (!profile.exists) throw new HttpsError("failed-precondition", "No account to delete.");
     const owned = await tx.get(db.collection("households").where("ownerUid", "==", uid));
-    for (const home of owned.docs) if ((await tx.get(home.ref.collection("members").limit(2))).size > 1) return { status: "must_transfer" };
+    for (const home of owned.docs) if ((await tx.get(home.ref.collection("members").limit(2))).docs.some((m) => m.id !== uid)) return { status: "must_transfer" };
     // Nobody may join a household that goes with its owner.
     const invites = (await Promise.all(owned.docs.map((h) => waitingInvites(db, tx, h.id)))).flatMap((s) => s.docs);
     await parkIn(db, tx, uid, "deletion");
@@ -61,13 +61,14 @@ export async function requestDeletion(db: Firestore, r: CallRequest, now: Date):
   });
 }
 
-/** Withdraws a waiting request, and opens the account again. */
+/** Withdraws a waiting request, and opens the account again. Asking twice gives the same answer. */
 export async function cancelDeletion(db: Firestore, r: CallRequest, now: Date): Promise<CancelDeletionResult> {
   const { uid, type, target } = targetOf(r);
   const ref = requestRef(db, type, target);
   return db.runTransaction<CancelDeletionResult>(async (tx) => {
     if (type === "household") await requireOwner(db, tx, uid, target);
-    if ((await tx.get(ref)).get("status") !== "pending") return { status: "too_late" };
+    const status = (await tx.get(ref)).get("status");
+    if (status !== "pending") return { status: status === "cancelled" ? "cancelled" : "too_late" };
     if (type === "account") await restoreIn(db, tx, uid, "deletion");
     tx.update(ref, { status: "cancelled", decidedBy: uid, decidedAt: Timestamp.fromDate(now) });
     tx.update(db.doc(type === "account" ? `users/${uid}` : `households/${target}`), { deletionRequestedAt: FieldValue.delete() });
@@ -85,14 +86,22 @@ async function deleteAll(db: Firestore, q: Query): Promise<void> {
   }
 }
 
-/** Deletes a household with everything in it. Access ends first, then the files go, and its document is the last. */
+/**
+ * Deletes a household with everything in it. It is marked first, so that nobody joins or returns meanwhile. Then access
+ * ends, the files go, and its document is the last: a repeated run finds the household by it.
+ */
 async function deleteHousehold(db: Firestore, deps: AdminDeps, hid: string): Promise<void> {
   const ref = db.doc(`households/${hid}`);
+  await db.runTransaction(async (tx) => { if ((await tx.get(ref)).exists) tx.update(ref, { closing: true }); });
   for (const m of (await ref.collection("members").get()).docs) await db.runTransaction((tx) => dropMember(db, tx, hid, m.id));
   await deps.bucket.deleteFiles({ prefix: `households/${hid}/` });
   await deleteAll(db, db.collection("invites").where("householdId", "==", hid));
   await deleteAll(db, db.collection("outbox").where("householdId", "==", hid));
-  await db.recursiveDelete(ref);
+  // Not recursiveDelete(ref): when that fails halfway it may already have deleted the document itself.
+  for (const collection of await ref.listCollections()) await db.recursiveDelete(collection);
+  await ref.delete();
+  const request = requestRef(db, "household", hid); // still waiting when the household went with its owner's account
+  if ((await request.get()).get("status") === "pending") await request.update({ status: "completed" });
 }
 
 /** Deletes an account with its own households. Items it added to other people's households stay there. */
@@ -104,7 +113,11 @@ async function deleteAccount(db: Firestore, deps: AdminDeps, uid: string): Promi
     const heir = (await home.ref.collection("members").orderBy("joinedAt").get()).docs.find((m) => m.id !== uid);
     if (!heir) { await deleteHousehold(db, deps, home.id); continue; }
     // Cannot happen through the app, but other people's data must never go with this account.
-    await db.batch().update(home.ref, { ownerUid: heir.id }).update(heir.ref, { role: "owner" }).commit();
+    await db.runTransaction(async (tx) => {
+      withdrawDeletion(tx, home.ref, await tx.get(requestRef(db, "household", home.id)), heir.id);
+      tx.update(home.ref, { ownerUid: heir.id });
+      tx.update(heir.ref, { role: "owner" });
+    });
   }
   await deleteAll(db, db.collectionGroup("members").where("uid", "==", uid));
   await deleteAll(db, db.collection("errorReports").where("uid", "==", uid));

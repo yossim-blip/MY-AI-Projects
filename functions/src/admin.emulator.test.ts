@@ -1,6 +1,6 @@
-import { beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { getApps, initializeApp } from "firebase-admin/app";
-import { Timestamp, getFirestore, type Firestore } from "firebase-admin/firestore";
+import { DocumentReference, Timestamp, getFirestore, type Firestore } from "firebase-admin/firestore";
 import { MAX_REPORTS_PER_DAY, type AdminAction, type AdminActions } from "@shelvx/shared";
 import { park, restore } from "./access";
 import { allowlistId } from "./accounts";
@@ -8,7 +8,7 @@ import { runAdmin, type AdminDeps } from "./admin/run";
 import { bootstrap } from "./bootstrapUser";
 import { approve, cancelDeletion, continueDeletions, remindAdmins, requestDeletion } from "./deletions";
 import { accept, create, list } from "./invites";
-import { transfer } from "./members";
+import { remove, transfer } from "./members";
 import { handleReportCall, purgeReports } from "./reports";
 
 let db: Firestore;
@@ -120,6 +120,36 @@ describe("parking access", () => {
   });
 });
 
+describe("parked people and others", () => {
+  test("someone suspended before their first start gets no household with a token that still works", async () => {
+    const eve = { uid: "eve", email: "eve@example.com", emailVerified: true };
+    await db.doc(`allowlist/${allowlistId(eve.email)}`).set({ email: eve.email });
+    await park(db, "eve", "suspended");
+    expect(await code(bootstrap(db, eve, who))).toBe("permission-denied");
+    expect(await exists("users/eve")).toBe(false);
+    await restore(db, "eve", "suspended");
+    expect(await bootstrap(db, eve, who)).toMatchObject({ status: "ready" });
+  });
+  test("a deleted person cannot come back with a token that still works", async () => {
+    const bob = { uid: "bob", email: "bob@example.com", emailVerified: true };
+    const invite = await create(db, "alice", "h1", NOW);
+    if (invite.status !== "created") throw new Error();
+    await request("bob", { type: "account" });
+    await approve(db, deps, "account_bob", "root", NOW);
+    expect(await code(accept(db, bob, invite.token, who, NOW))).toBe("permission-denied");
+    await db.doc(`allowlist/${allowlistId(bob.email)}`).set({ email: bob.email });
+    expect(await code(bootstrap(db, bob, who))).toBe("permission-denied");
+    expect(await exists("users/bob")).toBe(false);
+  });
+  test("a person removed while their access was closed does not return to that household", async () => {
+    await park(db, "bob", "deletion");
+    await remove(db, "alice", "h1", "bob");
+    await restore(db, "bob", "deletion");
+    expect(await member("h1", "bob")).toBeUndefined();
+    expect((await profile("bob")).activeHouseholdId).toBe("bob-home");
+  });
+});
+
 describe("account deletion", () => {
   test("needs a recent sign-in, and an owner of a shared household hands over first", async () => {
     const old = { auth: { uid: "bob", token: { auth_time: NOW.getTime() / 1000 - 301 } }, data: { type: "account" } };
@@ -138,7 +168,9 @@ describe("account deletion", () => {
     expect(await cancel("bob", { type: "account" })).toEqual({ status: "cancelled" });
     expect(await member("bob-home", "bob")).toBeDefined();
     expect((await profile("bob")).deletionRequestedAt).toBeUndefined();
-    expect(await cancel("bob", { type: "account" })).toEqual({ status: "too_late" });
+    // The first answer may be lost on a weak connection: asking again must not say that the account is being deleted.
+    expect(await cancel("bob", { type: "account" })).toEqual({ status: "cancelled" });
+    expect(await cancel("alice", { type: "account" })).toEqual({ status: "too_late" }); // there is no request
   });
   test("after approval everything of the person is gone, and nothing of others", async () => {
     await db.collection("errorReports").add({ uid: "bob" });
@@ -182,6 +214,46 @@ describe("account deletion", () => {
     expect(users.has("bob")).toBe(false);
     expect((await db.doc("deletionRequests/account_bob").get()).get("status")).toBe("completed");
   });
+  test("a failure while the records are deleted leaves nothing behind after the next run", async () => {
+    await request("bob", { type: "account" });
+    // What the SDK does when its query fails: the given document is deleted all the same, and then it rejects.
+    const spy = vi.spyOn(db, "recursiveDelete").mockImplementationOnce(async (ref) => {
+      if (ref instanceof DocumentReference) await ref.delete();
+      throw Object.assign(new Error("x"), { code: "unavailable" });
+    });
+    expect((await approve(db, deps, "account_bob", "root", NOW)).status).toBe("approved");
+    spy.mockRestore();
+    await continueDeletions(db, deps);
+    for (const p of ["items/i1", "locations/l1", "reminders/r1"]) expect(await exists(`households/bob-home/${p}`), p).toBe(false);
+    expect((await db.doc("deletionRequests/account_bob").get()).get("status")).toBe("completed");
+  });
+  test("two runs at once finish the same deletion", async () => {
+    await request("bob", { type: "account" });
+    await Promise.all([approve(db, deps, "account_bob", "root", NOW), approve(db, deps, "account_bob", "root", NOW)]);
+    await continueDeletions(db, deps);
+    expect((await db.doc("deletionRequests/account_bob").get()).get("status")).toBe("completed");
+    expect(await exists("households/bob-home")).toBe(false);
+    expect(await exists("households/h1/items/i1")).toBe(true);
+  });
+  test("a suspended owner of a shared household cannot get around handing it over", async () => {
+    await park(db, "alice", "suspended");
+    expect(await request("alice", { type: "account" })).toEqual({ status: "must_transfer" });
+  });
+  test("a waiting household request goes with its household, or with its former owner", async () => {
+    await request("bob", { type: "household", householdId: "bob-home" });
+    await request("bob", { type: "account" });
+    await approve(db, deps, "account_bob", "root", NOW);
+    expect((await db.doc("deletionRequests/household_bob-home").get()).get("status")).toBe("completed");
+
+    await home("carol-home", "carol"); await person("carol", "carol-home");
+    await request("carol", { type: "household", householdId: "carol-home" });
+    await request("carol", { type: "account" });
+    await db.doc("households/carol-home/members/alice").set({ uid: "alice", role: "member", displayName: "A", joinedAt: Timestamp.now() });
+    await approve(db, deps, "account_carol", "root", NOW);
+    expect((await db.doc("deletionRequests/household_carol-home").get()).get("status")).toBe("cancelled");
+    expect((await db.doc("households/carol-home").get()).data()).toMatchObject({ ownerUid: "alice" });
+    expect((await db.doc("households/carol-home").get()).get("deletionRequestedAt")).toBeUndefined();
+  });
   test("a household that has other people after all is handed to them instead of deleted", async () => {
     await request("bob", { type: "account" });
     await db.doc("households/bob-home/members/carol").set({ uid: "carol", role: "member", displayName: "C", joinedAt: Timestamp.now() });
@@ -198,6 +270,25 @@ describe("account deletion", () => {
 });
 
 describe("household deletion", () => {
+  test("nobody joins or returns to a household while it is being deleted", async () => {
+    const invite = await create(db, "alice", "h1", NOW);
+    if (invite.status !== "created") throw new Error();
+    await home("carol-home", "carol"); await person("carol", "carol-home");
+    await park(db, "bob", "suspended");
+    await request("alice", { type: "household", householdId: "h1" });
+    const ok = deps.bucket.deleteFiles;
+    let joined: unknown;
+    deps.bucket.deleteFiles = async (q) => { // the slow part
+      joined = await accept(db, { uid: "carol", email: "carol@example.com", emailVerified: true }, invite.token, who, NOW);
+      await restore(db, "bob", "suspended");
+      await ok(q);
+    };
+    expect((await approve(db, deps, "household_h1", "root", NOW)).status).toBe("completed");
+    expect(joined).toEqual({ status: "invalid" });
+    expect((await profile("carol")).activeHouseholdId).toBe("carol-home");
+    expect((await profile("bob")).activeHouseholdId).toBe("bob-home");
+    expect(await exists("households/h1/members/bob")).toBe(false);
+  });
   test("only the owner asks and cancels; members keep working meanwhile", async () => {
     expect(await code(request("bob", { type: "household", householdId: "h1" }))).toBe("permission-denied");
     expect(await request("alice", { type: "household", householdId: "h1" })).toEqual({ status: "requested" });

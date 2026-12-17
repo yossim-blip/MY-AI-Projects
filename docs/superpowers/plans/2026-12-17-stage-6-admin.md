@@ -63,37 +63,37 @@ tests/rules/admin.test.ts, e2e/admin.spec.ts
 
 **Produces:** `park(db, tx-safe, uid, reason: "suspended" | "deletion")`, `restore(db, uid, reason)`; `parked/{uid} = { reasons[], memberships[{ householdId, joinedAt }] }`.
 
-- [ ] Failing tests: parking removes every membership at once and keeps it; a second reason keeps access closed until both are gone; restoring gives back roles and joining dates, skips deleted households, and creates a new one when none is left; a parked person cannot accept an invitation, invite, remove or rename.
-- [ ] Implement, `npm run test:functions`, commit.
+- [x] Failing tests: parking removes every membership at once and keeps it; a second reason keeps access closed until both are gone; restoring gives back roles and joining dates, skips deleted households, and creates a new one when none is left; a parked person cannot accept an invitation, invite, remove or rename.
+- [x] Implement, `npm run test:functions`, commit.
 
 ### Task 2: Deletion requests
 
 **Produces:** callables `requestDeletion { type, householdId? } -> { status: "requested" | "must_transfer" | "reauth" }`, `cancelDeletion { type, householdId? }`; `approveDeletion(db, deps, id, adminUid)`, `continueDeletions(db, deps)`, `remindAdmins(db, deps, now)`; `deletionRequests/{account_uid | household_id}`; flag `deletionRequestedAt` on the profile or the household.
 
-- [ ] Failing tests: the Review Focus lines 1 to 3; files, items, locations, reminders, invitations, outbox, reports, devices, beta place and Auth account are gone and other households are untouched; items stay in a shared household; handing a household over cancels its request; mails at once and after 7 and 21 days, each once.
-- [ ] Implement, `npm run test:functions`, commit.
+- [x] Failing tests: the Review Focus lines 1 to 3; files, items, locations, reminders, invitations, outbox, reports, devices, beta place and Auth account are gone and other households are untouched; items stay in a shared household; handing a household over cancels its request; mails at once and after 7 and 21 days, each once.
+- [x] Implement, `npm run test:functions`, commit.
 
 ### Task 3: Administrator actions, reports, savings mode
 
 **Produces:** callable `admin { action, ...input }` with `overview, users, user, suspend, unsuspend, sendReset, sendVerify, allowlist, allow, disallow, deletions, approve, failures, resolve, retry, runAlerts, setSavings, measure, audit`; callable `reportError`; `config/app { savings }`; `system/storage`.
 
-- [ ] Failing tests: refusal for everyone else and for a removed claim; each action and its audit entry; no item or household name in any answer; savings blocks uploads, sign-up and a new person's invitation, and not existing people; 20 reports a day per person.
-- [ ] Implement with rules, `npm run test:functions`, `npm run test:rules`, commit.
+- [x] Failing tests: refusal for everyone else and for a removed claim; each action and its audit entry; no item or household name in any answer; savings blocks uploads, sign-up and a new person's invitation, and not existing people; 20 reports a day per person.
+- [x] Implement with rules, `npm run test:functions`, `npm run test:rules`, commit.
 
 ### Task 4: Screens for everyone
 
-- [ ] Delete account (signs in again first), waiting page with cancel, delete household, report a problem, automatic error reports without content, "sign-up is paused", "uploads are paused". A session the server ended wipes the device, photos included.
-- [ ] Failing tests first, `npm test`, commit.
+- [x] Delete account (signs in again first), waiting page with cancel, delete household, report a problem, automatic error reports without content, "sign-up is paused", "uploads are paused". A session the server ended wipes the device, photos included.
+- [x] Failing tests first, `npm test`, commit.
 
 ### Task 5: Administrator screens
 
-- [ ] `/admin` with users, beta, deletion requests, failures and system. Loaded only for administrators. Every approval and suspension asks first.
-- [ ] Failing tests first, `npm test`, commit.
+- [x] `/admin` with users, beta, deletion requests, failures and system. Loaded only for administrators. Every approval and suspension asks first.
+- [x] Failing tests first, `npm test`, commit.
 
 ### Task 6: End to end and docs
 
-- [ ] `npm run admin`; E2E in six projects: non-administrator refused; suspend and release; account deletion requested, cancelled, requested again and approved; household deletion; savings mode; problem report; no sideways scroll.
-- [ ] `npm run check` from PowerShell. One Opus review, fix critical and important findings RED→GREEN, update README and the roadmap, commit.
+- [x] `npm run admin`; E2E in six projects: non-administrator refused; suspend and release; account deletion requested, cancelled, requested again and approved; household deletion; savings mode; problem report; no sideways scroll.
+- [x] `npm run check` from PowerShell. One Opus review, fix critical and important findings RED→GREEN, update README and the roadmap, commit.
 
 ## Not in this stage
 

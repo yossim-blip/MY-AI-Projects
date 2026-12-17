@@ -157,7 +157,7 @@ Never disable certificate verification.
 - **Deletion** of an account (Settings) or a household (members page) is a request. It needs a sign-in from the last five minutes. A waiting account has
   no access and can only cancel; a waiting household keeps working. Someone who owns a household with other members hands it over first.
   Administrators are mailed at once and after 7 and 21 days. Only an approval deletes (`functions/src/deletions.ts`); one that stops halfway is
-  finished by the hourly `maintenance`. Items a deleted person added to other people's households stay there.
+  finished by the hourly `maintenance`. Once a household's deletion begins it is marked `closing`, and nobody can join or return to it. Items a deleted person added to other people's households stay there.
 - **Savings mode** (`config/app`) refuses uploads and new people. Nothing else changes. Connecting it to a budget alert is Stage 7.
 - **File volume** is measured once a day and on request, over the whole bucket, files without an item included.
 - **Problem reports:** people can write one under Settings. Unexpected errors are reported by themselves, with a short code, the screen without

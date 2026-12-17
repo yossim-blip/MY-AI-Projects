@@ -1,7 +1,8 @@
 /** Member management: remove, leave and hand over ownership. Each runs in one transaction. */
-import { FieldValue, getFirestore, type Firestore, type Transaction } from "firebase-admin/firestore";
+import { FieldValue, getFirestore, type DocumentReference, type DocumentSnapshot, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import type { LeaveResult, Locale, TransferResult } from "@shelvx/shared";
+import { forgetParked, parkedRef } from "./access";
 import { createHousehold, requireId, requireUid, type CallRequest } from "./accounts";
 import { requireOwner, waitingInvites } from "./invites";
 
@@ -36,7 +37,9 @@ export async function remove(db: Firestore, caller: string, hid: string, uid: st
   await db.runTransaction(async (tx) => {
     await requireOwner(db, tx, caller, hid);
     if (uid === caller) throw new HttpsError("failed-precondition", "The owner cannot remove themself.");
+    const parked = await tx.get(parkedRef(db, uid)); // access closed for now: they must not come back later
     await dropMember(db, tx, hid, uid);
+    forgetParked(tx, parked, hid);
   });
 }
 
@@ -53,6 +56,13 @@ export async function leave(db: Firestore, uid: string, hid: string): Promise<Le
   });
 }
 
+/** Cancels a waiting deletion of a household that gets a new owner: the former owner's wish does not bind them. */
+export function withdrawDeletion(tx: Transaction, home: DocumentReference, deletion: DocumentSnapshot, by: string): void {
+  if (deletion.get("status") !== "pending") return;
+  tx.update(deletion.ref, { status: "cancelled", decidedBy: by, decidedAt: FieldValue.serverTimestamp() });
+  tx.update(home, { deletionRequestedAt: FieldValue.delete() });
+}
+
 /** Hands the household to another member. Waiting invitations are cancelled: their links were the former owner's. */
 export async function transfer(db: Firestore, caller: string, hid: string, uid: string): Promise<TransferResult> {
   const home = db.doc(`households/${hid}`);
@@ -64,10 +74,7 @@ export async function transfer(db: Firestore, caller: string, hid: string, uid: 
     const invites = await waitingInvites(db, tx, hid);
     const deletion = await tx.get(db.doc(`deletionRequests/household_${hid}`));
     if (deletion.get("status") === "approved") throw new HttpsError("failed-precondition", "The household is being deleted.");
-    if (deletion.get("status") === "pending") { // the former owner's wish does not bind the new one
-      tx.update(deletion.ref, { status: "cancelled", decidedBy: caller, decidedAt: FieldValue.serverTimestamp() });
-      tx.update(home, { deletionRequestedAt: FieldValue.delete() });
-    }
+    withdrawDeletion(tx, home, deletion, caller);
     tx.update(home, { ownerUid: uid });
     tx.update(next.ref, { role: "owner" });
     tx.update(home.collection("members").doc(caller), { role: "member" });

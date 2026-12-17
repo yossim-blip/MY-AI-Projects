@@ -3,7 +3,8 @@
  * instead of in the households. Every Firestore and Storage rule asks for a membership, so access ends at once, also for
  * a token that is still valid, and the person's devices wipe themselves.
  */
-import type { DocumentReference, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
+import type { DocumentReference, DocumentSnapshot, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
+import { HttpsError } from "firebase-functions/v2/https";
 import type { Locale } from "@shelvx/shared";
 import { createHousehold } from "./accounts";
 
@@ -13,6 +14,24 @@ interface Parked { reasons: ParkReason[]; timeZone: string; memberships: { house
 
 /** The document that holds a person's memberships while access is closed. */
 export const parkedRef = (db: Firestore, uid: string): DocumentReference => db.doc(`parked/${uid}`);
+
+/** Whether people may still join or return to a household: not once its deletion has begun (`deletions.ts`). */
+export const isOpen = (home: DocumentSnapshot): boolean => home.exists && home.get("closing") !== true;
+
+/**
+ * Throws `permission-denied` for a person whose access is closed or whose account was deleted: their token may still
+ * work for up to an hour. For the callables that would otherwise create something for them.
+ */
+export async function requireOpenAccount(db: Firestore, tx: Transaction, uid: string): Promise<void> {
+  const [parked, deletion] = await Promise.all([tx.get(parkedRef(db, uid)), tx.get(db.doc(`deletionRequests/account_${uid}`))]);
+  if (parked.exists || ["approved", "completed"].includes(deletion.get("status") as string)) throw new HttpsError("permission-denied", "The account is closed.");
+}
+
+/** Forgets a membership of a person whose access is closed. `parked` was read in the same transaction. */
+export function forgetParked(tx: Transaction, parked: DocumentSnapshot, hid: string): void {
+  if (!parked.exists) return;
+  tx.update(parked.ref, { memberships: (parked.data() as Parked).memberships.filter((m) => m.householdId !== hid) });
+}
 
 /** Closes access, in the caller's transaction. Reads first: call it before the transaction's own writes. */
 export async function parkIn(db: Firestore, tx: Transaction, uid: string, reason: ParkReason): Promise<void> {
@@ -34,7 +53,7 @@ export async function parkIn(db: Firestore, tx: Transaction, uid: string, reason
 
 /**
  * Withdraws one reason, in the caller's transaction; with none left, the memberships return. Households deleted meanwhile
- * are skipped, and a person left with none gets a new one. Reads first, like `parkIn`.
+ * (or being deleted) are skipped, and a person left with none gets a new one. Reads first, like `parkIn`.
  */
 export async function restoreIn(db: Firestore, tx: Transaction, uid: string, reason: ParkReason): Promise<void> {
   const parked = await tx.get(parkedRef(db, uid));
@@ -48,7 +67,7 @@ export async function restoreIn(db: Firestore, tx: Transaction, uid: string, rea
   tx.delete(parked.ref);
   if (!profile!.exists) return;
   const displayName = profile!.get("displayName") as string;
-  const alive = homes.flatMap((h, i) => (h.exists ? [{ home: h, joinedAt: memberships[i]!.joinedAt }] : []));
+  const alive = homes.flatMap((h, i) => (isOpen(h) ? [{ home: h, joinedAt: memberships[i]!.joinedAt }] : []));
   for (const { home, joinedAt } of alive) {
     tx.set(home.ref.collection("members").doc(uid), { uid, role: home.get("ownerUid") === uid ? "owner" : "member", displayName, joinedAt });
   }
