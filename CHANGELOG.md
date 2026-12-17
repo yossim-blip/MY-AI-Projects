@@ -10,3 +10,4 @@
 - Task 7: settings page (language, marketing consent, household rename, sign-out).
 - Task 8: installable PWA (manifest, precache, update prompt), Playwright E2E (6 projects), `npm run dev`, `npm run invite`, `npm run check`.
 - Review fixes: unverified emails cannot claim an allowlist entry (new `verify_email` step), returning users no longer call the callable on every launch, household timeZone/country validated in rules, service worker skips `/__/` paths, RTL-correct active nav indicator.
+- Fix: `npm run dev` from PowerShell lost the `Path` variable and could not find `firebase`; a failed start now returns its exit code.

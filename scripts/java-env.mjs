@@ -4,15 +4,17 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 
-/** Returns a copy of process.env with JAVA_HOME and PATH set when a JDK is found. */
-export function javaEnv() {
+/** Returns a copy of the environment with JAVA_HOME and PATH set when a JDK is found. */
+export function javaEnv(source = process.env) {
   const exe = process.platform === "win32" ? "java.exe" : "java";
-  const candidates = [process.env.SHELVX_JAVA_HOME, process.env.JAVA_HOME, join(homedir(), "tools", "jdk-21")];
+  const candidates = [source.SHELVX_JAVA_HOME, source.JAVA_HOME, join(homedir(), "tools", "jdk-21")];
   const home = candidates.find((p) => p && existsSync(join(p, "bin", exe)));
-  const env = { ...process.env };
+  const env = { ...source };
   if (home) {
     env.JAVA_HOME = home;
-    env.PATH = join(home, "bin") + delimiter + (env.PATH ?? "");
+    // Windows names are case-insensitive, but this copy is not: reuse the existing "Path" or "PATH" key.
+    const pathKey = Object.keys(env).find((k) => k.toUpperCase() === "PATH") ?? "PATH";
+    env[pathKey] = join(home, "bin") + delimiter + (env[pathKey] ?? "");
   }
   return env;
 }

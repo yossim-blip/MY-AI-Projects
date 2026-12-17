@@ -15,4 +15,4 @@ const children = [
 const stop = () => children.forEach((c) => c.kill());
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);
-children.forEach((c) => c.on("exit", () => { stop(); process.exit(0); }));
+children.forEach((c) => c.on("exit", (code) => { stop(); process.exit(code ?? 0); }));
