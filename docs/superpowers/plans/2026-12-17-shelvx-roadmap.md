@@ -7,19 +7,18 @@
 עודכן: 2026-12-17
 
 - **הושלמו ומוזגו ל-`main` המקומי:** שלבים 1, 2 ו-3. כל הבדיקות עברו.
+- **שלב 4 (שיתוף):** הושלם ונסקר בענף `stage-4-sharing`, וטרם מוזג. [התוכנית](2026-12-17-stage-4-sharing.md).
 - **שלב 3 (תמונות וקבלות):** הושלם ומוזג ל-`main` המקומי. כל הבדיקות עברו, והסקירה המסכמת תוקנה. [התוכנית](2026-12-17-stage-3-files.md).
-- **השלב הבא:** שלב 4, שיתוף (הזמנות, חברים, מעבר בין בתים).
+- **השלב הבא:** שלב 5, אחריות (אזור אחריות, Push ומייל). המייל מדומה מקומית עד שבעל המוצר יבחר ספק וכתובת שולח.
 - **גיבוי:** אין מאגר מרוחק. הומלץ לבעל המוצר לפתוח מאגר פרטי.
 - **טרם נבדק:** ענן אמיתי, התחברות Google אמיתית, טלפון אמיתי (כולל אייפון ללא רשת) והפעלת `maintenance` לפי שעון.
 
 ### הערות לשלבים הבאים (מתוך שלב 3)
 
-- **שלב 4:** לנקות את מטמון התמונות (`shelvx-photos`) כשחבר מוסר או עובר בית. קובץ שהועלה על ידי חבר שהוסר נשאר בבית.
+- **שלב 6:** מצב חיסכון חייב לחסום גם הצטרפות של משתמש חדש דרך הזמנה (`acceptInvite` יוצר חשבון). מחיקת משק בית מוחקת גם את ההזמנות שלו.
 - **שלב 6:** מצב חיסכון חייב לחסום העלאות גם ב-`storage.rules`. חבר יכול להעלות קבצים שאף פריט אינו מפנה אליהם, ולכן יש לעקוב אחר נפח כולל. סשן שהשרת סיים (חשבון מושבת, אסימון שבוטל) נטען מחדש בלי מחיקת מטמון התמונות.
 - **שלב 7:** דלי Storage באזור `us-east1`. הגדרת CORS בדלי, ש-`getBlob` דורש. הרשאה ל-Storage rules לקרוא את Firestore. בדיקת מצלמה, PDF ותמונה ללא רשת באייפון ובאנדרואיד אמיתיים.
 - **ממצאים קטנים שנדחו בשלב 3** (בסדר חשיבות משוער, באנגלית כפי שנרשמו):
-  - failed photo-cache wipe is not retried (clearPhotoCache swallows errors, callers drop the wipe flag)
-  - two-tab race — another tab finishing a photo download can recreate the cache after sign-out wipe
   - purge can delete an item restored during its run; hides the failure reason (log error code)
   - Remove confirmation buttons stay active after going offline (a queued photo:null can later erase a newer photo)
   - focus not returned after closing the viewer / opening the remove confirmation
@@ -30,6 +29,12 @@
   - README says cache is wiped on "delete local data" — no such action in the UI (sign-out and discard only)
   - (שלב 6) a session ended by the server (disabled account, revoked token) reloads without a wipe, so cached photos survive
 
+- **ממצאים קטנים שנדחו בשלב 4:**
+  - "Not now" on the invitation page after a connection failure forgets the invitation (the link still works)
+  - losing a household that is not the open one restarts the app without an explanation, also from a half-filled form
+  - the reason for the disabled household menu offline is only a tooltip (the offline banner is visible)
+  - focus is not returned after closing a confirmation on the members page
+
 ## שלבים
 
 כל שלב מסתיים בגרסה עובדת ובדוקה. תוכנית מפורטת נכתבת לפני תחילת כל שלב.
@@ -39,7 +44,7 @@
 | 1. תשתית | הרשמה למוזמנים, התחברות, בית אישי, עברית ואנגלית, תצוגה לטלפון, טאבלט ומחשב | משתמש שאינו מוזמן אינו מקבל גישה. רענון או לחיצה כפולה אינם יוצרים שני בתים | הושלם: [שלב 1](2026-12-17-stage-1-foundation.md) |
 | 2. מלאי | מיקומים, פריטים, חיפוש, סל מחזור ועבודה ללא רשת | עריכה ללא רשת מסתנכרנת. פתיחה חוזרת קוראת רק שינויים. חיפוש ב-5,000 פריטים מהיר | הושלם: [שלב 2](2026-12-17-stage-2-inventory.md) |
 | 3. קבצים | תמונות, קבלות ותעודות אחריות | משתמש זר אינו יכול לקרוא קובץ. קובץ לא מתאים נחסם | הושלם: [שלב 3](2026-12-17-stage-3-files.md) |
-| 4. שיתוף | הזמנות, חברים, העברת בעלות ומעבר בין בתים | קישור פועל פעם אחת ורק לשבעה ימים. חבר שהוסר מאבד גישה | תיכתב בהמשך |
+| 4. שיתוף | הזמנות, חברים, העברת בעלות ומעבר בין בתים | קישור פועל פעם אחת ורק לשבעה ימים. חבר שהוסר מאבד גישה | הושלם: [שלב 4](2026-12-17-stage-4-sharing.md) |
 | 5. אחריות | אזור אחריות, Push ומייל | כל סף נשלח פעם אחת, בשעה ובשפה הנכונות | תיכתב בהמשך |
 | 6. אדמין | ניהול משתמשים, אישור מחיקות, תקלות ומצב חיסכון | מי שאינו אדמין נחסם בשרת. מחיקה אינה מתבצעת ללא אישור | תיכתב בהמשך |
 | 7. ענן | `staging` ואז `production` | בדיקות הענן עברו, והפריסה ל-`production` אושרה במפורש | תיכתב בהמשך |

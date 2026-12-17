@@ -115,7 +115,8 @@ Never disable certificate verification.
   household gets a new empty one.
 - **All membership changes are callables** that run one transaction each (`functions/src/invites.ts`, `members.ts`).
 - **Losing access clears the device:** `HouseholdsProvider` watches the person's own memberships. When the server confirms
-  that a household with data on this device is gone, the app waits for unsent changes, wipes the local copy and restarts.
+  that a household with data on this device is gone, the app waits for unsent changes and restarts in every tab; the local copy is wiped at
+  the start, before Firestore opens (`inventory/bootWipe.ts`).
   Files a removed member uploaded stay with the household.
 - **Switching** is in the header once a person has two households. It needs a connection. The previous household's
   inventory stays on the device, so coming back reads only changes; cached photos are cleared.

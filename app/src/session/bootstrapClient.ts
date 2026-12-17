@@ -1,5 +1,5 @@
 import type { User } from "firebase/auth";
-import { doc, getDoc, getDocFromCache, onSnapshot, type DocumentReference, type DocumentSnapshot, type Timestamp } from "firebase/firestore";
+import { doc, getDoc, getDocFromCache, getDocFromServer, onSnapshot, type DocumentReference, type DocumentSnapshot, type Timestamp } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import type { BootstrapRequest, BootstrapResult, Household, UserProfile } from "@shelvx/shared";
 import { db, functions } from "../firebase";
@@ -36,9 +36,18 @@ async function readCachedFirst(ref: DocumentReference): Promise<DocumentSnapshot
   return getDoc(ref);
 }
 
+const MISSING_RETRIES_MS = [200, 500, 1000];
+
 /** A household this person belongs to, from the device if it was opened here before. Throws when it cannot be read. */
 export async function loadHousehold(householdId: string): Promise<HouseholdDoc> {
-  const household = await readCachedFirst(doc(db, "households", householdId));
+  const ref = doc(db, "households", householdId);
+  let household = await readCachedFirst(ref);
+  // Several tabs that start together on an empty cache can be told for a moment that an existing document is missing.
+  for (const ms of MISSING_RETRIES_MS) {
+    if (household.exists()) break;
+    await new Promise((r) => setTimeout(r, ms));
+    household = await getDocFromServer(ref);
+  }
   if (!household.exists()) throw new Error("household missing");
   return household.data() as HouseholdDoc;
 }

@@ -100,3 +100,13 @@ test("signed out with a waiting invitation, the sign-in page says why", async ()
   authState.cb!(null);
   expect(await screen.findByText(/invited to a shared household/)).toBeInTheDocument();
 });
+test("an invitation handled in another tab does not leave this one loading", async () => {
+  localStorage.setItem("shelvx.invite", "code");
+  setup.runSetup.mockResolvedValueOnce({ status: "invited" }).mockResolvedValue(readyOutcome);
+  renderGate();
+  authState.cb!(user);
+  await screen.findByRole("heading", { name: "Invitation to a shared household" });
+  localStorage.removeItem("shelvx.invite");
+  window.dispatchEvent(new StorageEvent("storage", { key: "shelvx.invite" }));
+  expect(await screen.findByText("app content")).toBeInTheDocument();
+});

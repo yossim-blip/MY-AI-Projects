@@ -4,11 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
 const m = vi.hoisted(() => ({
-  preview: vi.fn(), accept: vi.fn(), open: vi.fn(), retry: vi.fn(),
-  session: { status: "ready", uid: "dana", profile: { activeHouseholdId: "h1" } } as Record<string, unknown>,
+  preview: vi.fn(), accept: vi.fn(), open: vi.fn(), retry: vi.fn(), signOut: vi.fn(),
+  session: { status: "ready", uid: "dana", email: "dana@example.com", profile: { activeHouseholdId: "h1" } } as Record<string, unknown>,
 }));
 vi.mock("./householdsApi", () => ({ previewInvite: m.preview, acceptInvite: m.accept, switchHousehold: m.open }));
-vi.mock("../session/SessionProvider", () => ({ useSession: () => ({ session: m.session, retrySetup: m.retry }) }));
+vi.mock("../session/SessionProvider", () => ({ useSession: () => ({ session: m.session, retrySetup: m.retry, signOut: m.signOut }) }));
 import { initI18n, setLocale } from "../i18n";
 import { InvitePage } from "./InvitePage";
 import { readInvite } from "./pendingInvite";
@@ -17,9 +17,9 @@ const show = () => render(<MemoryRouter><InvitePage code="code" /></MemoryRouter
 const press = async (name: string | RegExp) => userEvent.click(await screen.findByRole("button", { name }));
 beforeEach(async () => {
   localStorage.clear(); localStorage.setItem("shelvx.invite", "code");
-  for (const f of [m.preview, m.accept, m.open, m.retry]) f.mockReset().mockResolvedValue(undefined);
+  for (const f of [m.preview, m.accept, m.open, m.retry, m.signOut]) f.mockReset().mockResolvedValue(undefined);
   m.preview.mockResolvedValue({ status: "valid", householdName: "Cabin", inviterName: "Alice" });
-  m.session = { status: "ready", uid: "dana", profile: { activeHouseholdId: "h1" } };
+  m.session = { status: "ready", uid: "dana", email: "dana@example.com", profile: { activeHouseholdId: "h1" } };
   await initI18n(); await setLocale("en");
 });
 
@@ -32,8 +32,8 @@ test("names the household and the inviter; joining forgets the invitation", asyn
   expect(readInvite()).toBeNull();
   expect(m.retry).not.toHaveBeenCalled(); // the profile change brings a ready session to the new household
 });
-test("a new person continues to setup after joining", async () => {
-  m.session = { status: "invited", email: "a@b.c" };
+test("a person who was not on the beta list continues to setup after joining", async () => {
+  m.session = { status: "not_invited", email: "a@b.c" };
   m.accept.mockResolvedValue({ status: "joined", householdId: "h2" });
   show();
   await press("Join the household");
@@ -89,5 +89,15 @@ test("an email that is not verified yet goes to the verification page and keeps 
   show();
   await press("Join the household");
   expect(m.retry).toHaveBeenCalledTimes(1);
+  expect(readInvite()).toBe("code");
+});
+test("says which account will join, and lets another person sign in without losing the invitation", async () => {
+  m.signOut.mockResolvedValueOnce("has_pending").mockResolvedValue("signed_out");
+  show();
+  expect(await screen.findByText(/dana@example\.com/)).toBeInTheDocument();
+  await press("Use another account");
+  expect(await screen.findByRole("alert")).toHaveTextContent("have not been sent");
+  await press("Use another account");
+  expect(m.signOut).toHaveBeenCalledTimes(2);
   expect(readInvite()).toBe("code");
 });

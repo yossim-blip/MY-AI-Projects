@@ -44,6 +44,7 @@ test("add an item, then a photo: it appears and survives a reload", async ({ pag
   await expect(photoImg(page, info, "Drill")).toBeVisible();
   await page.reload();
   await expect(photoImg(page, info, "Drill")).toBeVisible();
+  await expect.poll(async () => (await serverItem(hid, id)).photo?.path).toBeTruthy(); // shown before the server accepted the write
   const photo = (await serverItem(hid, id)).photo;
   expect((await storedFiles(hid, id)).map((f) => f.id)).toEqual([photo.path.split("/").pop()]);
 });

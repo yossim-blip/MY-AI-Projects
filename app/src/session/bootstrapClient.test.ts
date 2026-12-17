@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { User } from "firebase/auth";
 
-const m = vi.hoisted(() => ({ call: vi.fn(), getDoc: vi.fn(), getDocFromCache: vi.fn() }));
+const m = vi.hoisted(() => ({ call: vi.fn(), getDoc: vi.fn(), getDocFromCache: vi.fn(), getDocFromServer: vi.fn() }));
 vi.mock("../firebase", () => ({ db: {}, functions: {} }));
-vi.mock("firebase/firestore", () => ({ doc: (_d: unknown, ...p: string[]) => p.join("/"), getDoc: m.getDoc, getDocFromCache: m.getDocFromCache, onSnapshot: vi.fn() }));
+vi.mock("firebase/firestore", () => ({ doc: (_d: unknown, ...p: string[]) => p.join("/"), getDoc: m.getDoc, getDocFromCache: m.getDocFromCache, getDocFromServer: m.getDocFromServer, onSnapshot: vi.fn() }));
 vi.mock("firebase/functions", () => ({ httpsCallable: () => m.call }));
 vi.mock("../i18n", () => ({ getLocale: () => "en" }));
 
@@ -61,6 +61,11 @@ test("a cached profile that points to a household this person left is replaced b
     .mockResolvedValueOnce(snap({ activeHouseholdId: "h2", locale: "en" }))
     .mockResolvedValueOnce(snap({ name: "Own home" }));
   expect(await runSetup(user)).toMatchObject({ status: "ready", profile: { activeHouseholdId: "h2" }, household: { name: "Own home" } });
+});
+test("a household first reported as missing (several tabs starting on an empty cache) is asked for again", async () => {
+  m.getDoc.mockResolvedValueOnce(snap({ activeHouseholdId: "h1", locale: "en" })).mockResolvedValueOnce(snap(null));
+  m.getDocFromServer.mockReset().mockResolvedValueOnce(snap(null)).mockResolvedValueOnce(snap({ name: "My home" }));
+  expect(await runSetup(user)).toMatchObject({ status: "ready", household: { name: "My home" } });
 });
 test("the failure is reported when the server has the same household", async () => {
   m.getDoc.mockResolvedValueOnce(snap({ activeHouseholdId: "h1", locale: "en" })).mockRejectedValueOnce(new Error("offline"))

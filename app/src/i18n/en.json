@@ -337,7 +337,10 @@
       "used": "This invitation was already used. Each link works for one person. Ask for a new one.",
       "failed": "We could not reach the server. Check your connection and try again.",
       "retry": "Try again",
-      "notice": "You have been invited to a shared household. Create an account or sign in to see the invitation."
+      "notice": "You have been invited to a shared household. Create an account or sign in to see the invitation.",
+      "account": "You are signed in as {{email}}. This account will join.",
+      "otherAccount": "Use another account",
+      "unsynced": "Some changes have not been sent yet. Wait until they are, then try again."
     },
     "page": {
       "title": "Household and members",

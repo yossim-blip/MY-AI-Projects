@@ -66,7 +66,7 @@ test("a person who is not on the beta list joins through the link, once", async 
   expect(await fits(guest)).toBe(true);
   await button(guest, tr(info, "sharing.invite.accept")).click();
   await expect(itemRows(guest, info).filter({ hasText: "Shared drill" })).toBeVisible();
-  await expect(switcher(guest, info).locator("option")).toHaveCount(2); // the shared household and their own
+  await expect(switcher(guest, info).locator("option")).toHaveText([homeName(info), `${homeName(info)} (Dana)`]); // told apart although both have the default name
   await expect(page.getByRole("list", { name: exact(tr(info, "sharing.page.members")) }).getByText("Noa")).toBeVisible();
 
   // The same link again: the member is told so, and somebody else is refused.
@@ -112,6 +112,21 @@ test("a member removed while the app is open lands in a household of their own a
   await expect(member).toHaveURL(/\/items$/, { timeout: 20_000 });
   await expect(member.getByRole("banner")).toContainText(homeName(info));
   await expect(member.getByText("Shared drill")).toHaveCount(0);
+  await expect.poll(() => traces(member, hid), { timeout: 20_000 }).toEqual([]);
+  await ctx.close();
+});
+
+test("with two tabs open, both leave the lost household", async ({ page, browser }, info) => {
+  const { hid, ctx, member } = await memberOnPhoto(page, browser, info);
+  const second = await ctx.newPage();
+  await second.goto("/items");
+  await expect(itemRows(second, info)).toHaveCount(1);
+  await removeFromUi(page, info);
+  for (const tab of [member, second]) {
+    await expect(tab.getByRole("banner")).toContainText(homeName(info), { timeout: 20_000 });
+    await expect(tab.getByText("Shared drill")).toHaveCount(0);
+    await expect(tab.getByRole("heading", { name: tr(info, "empty.items.title") })).toBeVisible({ timeout: 20_000 });
+  }
   await expect.poll(() => traces(member, hid), { timeout: 20_000 }).toEqual([]);
   await ctx.close();
 });

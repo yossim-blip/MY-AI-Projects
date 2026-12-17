@@ -16,7 +16,7 @@ vi.mock("firebase/firestore", () => ({
 }));
 
 import { hasPendingChanges, wipeLocalData } from "./localData";
-import { WIPE_FLAG, localHouseholds, wipeIfFlagged } from "./bootWipe";
+import { WIPE_FLAG, localHouseholds, watchRestart, wipeIfFlagged } from "./bootWipe";
 
 describe("hasPendingChanges", () => {
   beforeEach(() => { m.docs.clear(); m.colls.clear(); localStorage.clear(); });
@@ -54,6 +54,16 @@ test("localHouseholds lists this user's households from the sync cursors, once e
   expect(localHouseholds("u1").sort()).toEqual(["h1", "h2"]);
 });
 
+test("a tab starts again when another one asks for a wipe, and for nothing else", () => {
+  const replace = vi.fn();
+  Object.defineProperty(window, "location", { configurable: true, value: { ...window.location, replace } });
+  watchRestart();
+  window.dispatchEvent(new StorageEvent("storage", { key: "shelvx.locale" }));
+  expect(replace).not.toHaveBeenCalled();
+  window.dispatchEvent(new StorageEvent("storage", { key: "shelvx.restart" }));
+  expect(replace).toHaveBeenCalledWith("/");
+});
+
 describe("device photo cache", () => {
   beforeEach(() => { m.clearPhotos.mockClear(); localStorage.clear(); });
 
@@ -69,6 +79,16 @@ describe("device photo cache", () => {
     await wipeIfFlagged();
     expect(m.clearPhotos).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem(WIPE_FLAG)).toBeNull();
+    vi.unstubAllGlobals();
+  });
+  it("two tabs starting together wipe once: the second waits, then finds nothing to do", async () => {
+    let queue: Promise<unknown> = Promise.resolve();
+    vi.stubGlobal("navigator", { locks: { request: (_n: string, fn: () => Promise<void>) => (queue = queue.then(fn)) } });
+    const databases = vi.fn(async () => []);
+    vi.stubGlobal("indexedDB", { databases });
+    localStorage.setItem(WIPE_FLAG, "1");
+    await Promise.all([wipeIfFlagged(), wipeIfFlagged()]);
+    expect(databases).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
   });
   it("that could not be cleared is retried at the next start without deleting the inventory again", async () => {

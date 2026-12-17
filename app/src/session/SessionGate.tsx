@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { NotInvitedPage } from "../auth/NotInvitedPage";
 import { VerifyEmailPage } from "../auth/VerifyEmailPage";
@@ -13,8 +13,11 @@ import { useSession } from "./SessionProvider";
  */
 export function SessionGate({ children, signedOut }: { children: ReactNode; signedOut: ReactNode }) {
   const { t } = useTranslation();
-  const { session } = useSession();
+  const { session, retrySetup } = useSession();
   const invite = usePendingInvite();
+  // The invitation of a new person was handled, here or in another tab: continue with the normal setup.
+  const handled = session.status === "invited" && invite === null;
+  useEffect(() => { if (handled) void retrySetup(); }, [handled]); // eslint-disable-line react-hooks/exhaustive-deps
   if (invite !== null && ["ready", "invited", "not_invited"].includes(session.status)) return <InvitePage key={invite} code={invite} />;
   switch (session.status) {
     case "loading": case "invited": return <main role="status" className="center">{t("app.loading")}</main>;

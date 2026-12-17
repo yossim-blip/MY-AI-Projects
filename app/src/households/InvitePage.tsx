@@ -10,15 +10,16 @@ type View = { status: "loading" } | { status: "failed" } | PreviewInviteResult;
 
 /**
  * An invitation waiting on this device: who invites and to which household, then join or not now. Shown to a person
- * with a household and to a new one alike; finishing hands over to the normal start (`retrySetup`) for a new one.
+ * with a household and to a new one alike. For a new one, SessionGate continues the setup once the invitation is gone.
  */
 export function InvitePage({ code }: { code: string }) {
   const { t } = useTranslation();
-  const { session, retrySetup } = useSession();
+  const { session, retrySetup, signOut } = useSession();
   const nav = useNavigate();
   const [view, setView] = useState<View>({ status: "loading" });
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<false | "failed" | "unsynced">(false);
+  const email = "email" in session ? session.email : "";
   const inFlight = useRef(false);
 
   const load = useCallback(() => {
@@ -33,13 +34,13 @@ export function InvitePage({ code }: { code: string }) {
   async function finish() {
     nav("/items", { replace: true });
     clearInvite();
-    if (session.status !== "ready") await retrySetup();
+    if (session.status === "not_invited") await retrySetup();
   }
   /** Runs one action at a time; a failure leaves the page as it was. */
   async function once(action: () => Promise<void>) {
     if (inFlight.current) return;
     inFlight.current = true; setBusy(true); setFailed(false);
-    try { await action(); } catch { setFailed(true); } finally { inFlight.current = false; setBusy(false); }
+    try { await action(); } catch { setFailed("failed"); } finally { inFlight.current = false; setBusy(false); }
   }
   const accept = () => once(async () => {
     const result = await acceptInvite(code);
@@ -51,6 +52,9 @@ export function InvitePage({ code }: { code: string }) {
     if (session.status === "ready" && session.profile.activeHouseholdId !== householdId) await switchHousehold(session.uid, householdId);
     await finish();
   });
+
+  /** The invitation stays, so the right person finds it after signing in. */
+  const otherAccount = () => once(async () => { if (await signOut() === "has_pending") setFailed("unsynced"); });
 
   const notNow = <button type="button" disabled={busy} onClick={() => void finish()}>{t("sharing.invite.notNow")}</button>;
   return (
@@ -70,6 +74,8 @@ export function InvitePage({ code }: { code: string }) {
               { inviter: view.inviterName, household: view.householdName })}
           </p>
           <div className="row"><button type="button" className="primary" disabled={busy} onClick={() => void accept()}>{t("sharing.invite.accept")}</button>{notNow}</div>
+          <p className="muted">{t("sharing.invite.account", { email })}</p>
+          <button type="button" disabled={busy} onClick={() => void otherAccount()}>{t("sharing.invite.otherAccount")}</button>
         </>
       )}
       {view.status === "already_member" && (
@@ -87,7 +93,7 @@ export function InvitePage({ code }: { code: string }) {
           <button type="button" className="primary" disabled={busy} onClick={() => void finish()}>{t("sharing.invite.continue")}</button>
         </>
       )}
-      {failed && <p role="alert">{t("sharing.invite.failed")}</p>}
+      {failed && <p role="alert">{t(`sharing.invite.${failed}`)}</p>}
     </main>
   );
 }
