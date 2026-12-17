@@ -5,18 +5,19 @@
   "type": "module",
   "workspaces": [
     "shared",
+    "functions",
     "app"
   ],
   "scripts": {
     "test": "npm test --workspaces --if-present",
-    "test:rules": "node scripts/with-java.mjs firebase emulators:exec --only firestore --project demo-shelvx \"vitest run -c vitest.rules.config.ts\""
+    "test:rules": "node scripts/with-java.mjs firebase emulators:exec --only firestore --project demo-shelvx \"vitest run -c vitest.rules.config.ts\"",
+    "test:functions": "node scripts/with-java.mjs firebase emulators:exec --only firestore --project demo-shelvx \"vitest run -c vitest.functions.config.ts\""
   },
   "overrides": {
     "vite": "^8.4.4"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
-    "firebase-admin": "^14.7.0",
     "firebase-tools": "^15.40.0",
     "typescript": "^5.9.0",
     "vitest": "^5.1.2"
