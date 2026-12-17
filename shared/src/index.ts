@@ -7,3 +7,4 @@ export * from "./warranty";
 export * from "./search";
 export * from "./files";
 export * from "./sharing";
+export * from "./alerts";

@@ -8,7 +8,7 @@ import { useSession } from "./session/SessionProvider";
 import { SettingsPage } from "./settings/SettingsPage";
 import { SessionGate } from "./session/SessionGate";
 import { AppShell } from "./shell/AppShell";
-import { EmptyPage } from "./shell/EmptyPage";
+import { WarrantyPage } from "./warranty/WarrantyPage";
 import { InventoryProvider } from "./inventory/InventoryProvider";
 import { ItemForm } from "./items/ItemForm";
 import { ItemPage } from "./items/ItemPage";
@@ -48,7 +48,7 @@ export function SignedInRoutes() {
         <Route path="/trash" element={<TrashPage />} />
         <Route path="/locations" element={<LocationsPage />} />
         <Route path="/locations/:id" element={<LocationsPage />} />
-        <Route path="/warranty" element={<EmptyPage section="warranty" />} />
+        <Route path="/warranty" element={<WarrantyPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/household" element={<HouseholdPage />} />
         <Route path="*" element={<Navigate to="/items" replace />} />

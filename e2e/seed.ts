@@ -167,3 +167,26 @@ export async function readStoredFileStatus(path: string, idToken: string | null)
   const url = `http://${process.env.FIREBASE_STORAGE_EMULATOR_HOST}/v0/b/${PROJECT}.appspot.com/o/${encodeURIComponent(path)}?alt=media`;
   return (await fetch(url, { headers: idToken ? { Authorization: `Firebase ${idToken}` } : {} })).status;
 }
+
+/** Runs the alert job the way the hourly schedule would, as if it were `at`. Other tests' households take part too. */
+export async function runAlertJob(at: Date): Promise<void> {
+  const res = await fetch(`http://127.0.0.1:5001/${PROJECT}/us-east1/devRunAlerts?at=${encodeURIComponent(at.toISOString())}`);
+  if (!res.ok) throw new Error(`alert job: ${res.status} ${await res.text()}`);
+}
+
+/** Emails to an address and pushes to its account's devices, as the local senders stored them. */
+export async function messagesTo(email: string): Promise<{ channel: string; subject?: string; text?: string; title?: string; body?: string; url?: string }[]> {
+  const { db } = admin();
+  const devices = (await db.collection(`users/${await uidOf(email)}/devices`).get()).docs.map((d) => d.get("fcmToken") as string);
+  return (await db.collection("devMessages").where("to", "in", [email, ...devices]).get()).docs.map((d) => d.data() as { channel: string });
+}
+
+/** The profile document as stored on the server. */
+export async function serverProfile(email: string): Promise<Record<string, any>> {
+  return (await admin().db.doc(`users/${await uidOf(email)}`).get()).data() ?? {};
+}
+
+/** Number of devices registered for push. */
+export async function deviceCount(email: string): Promise<number> {
+  return (await admin().db.collection(`users/${await uidOf(email)}/devices`).get()).size;
+}

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { onAuthStateChanged, signOut as fbSignOut, type User } from "firebase/auth";
 import { auth } from "../firebase";
 import { setLocale } from "../i18n";
+import { refreshPush, unsubscribeDevice } from "../alerts/pushClient";
 import { armWipe, disarmWipe } from "../inventory/bootWipe";
 import { hasPendingChanges, wipeLocalData } from "../inventory/localData";
 import { loadHousehold, refreshAuth, runSetup, watchReady, type HouseholdDoc, type Profile } from "./bootstrapClient";
@@ -56,6 +57,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     else void setup(user);
   }), [setup]);
 
+  const readyUid = session.status === "ready" ? session.uid : null;
+  useEffect(() => { if (readyUid) void refreshPush(readyUid); }, [readyUid]);
+
   const uid = session.status === "ready" ? session.uid : null;
   const hid = session.status === "ready" ? session.profile.activeHouseholdId : null;
   useEffect(() => {
@@ -95,6 +99,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     signOut: async (options) => {
       if (!options?.discardPending && session.status === "ready" && await hasPendingChanges(session.profile.activeHouseholdId, session.uid)) return "has_pending";
       signingOut.current = true;
+      if (userRef.current) await unsubscribeDevice(userRef.current.uid); // the next person must not see this one's alerts
       armWipe(); // so that closing the app before the wipe completes cannot leave this user's data for the next one
       try { await fbSignOut(auth); } catch (e) { signingOut.current = false; disarmWipe(); throw e; }
       await wipeLocalData();

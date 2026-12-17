@@ -4,19 +4,10 @@ import { useTranslation } from "react-i18next";
 import { LOCALE_META, SUPPORTED_LOCALES, isLocale } from "@shelvx/shared";
 import { getLocale, setLocale } from "../i18n";
 import { useSession } from "../session/SessionProvider";
-import { renameHousehold, saveLocale, saveMarketingOptIn } from "./settingsApi";
+import { AlertSettings } from "../alerts/AlertSettings";
+import { persist, renameHousehold, saveLocale, saveMarketingOptIn } from "./settingsApi";
 
-/**
- * Online, waits for the server to confirm. Offline the write only settles after reconnecting, so it is not awaited:
- * it is reported as saved on this device, and `onRejected` runs if the server later refuses it.
- */
-async function persist(write: Promise<void>, onRejected: () => void): Promise<"server" | "device"> {
-  if (navigator.onLine) { await write; return "server"; }
-  write.catch(onRejected);
-  return "device";
-}
-
-/** Settings: language, marketing consent, household name and sign-out. */
+/** Settings: language, alerts, marketing consent, household name and sign-out. */
 export function SettingsPage() {
   const { t } = useTranslation();
   const { session, signOut } = useSession();
@@ -79,6 +70,7 @@ export function SettingsPage() {
         </div>
         {isOwner && <button type="submit" className="primary">{t("settings.household.save")}</button>}
       </form>
+      <AlertSettings />
       <div className="consent">
         <input id="st-consent" type="checkbox" role="switch" checked={consent} onChange={(e) => void onConsent(e.target.checked)} />
         <label htmlFor="st-consent">{t("settings.consent.text")}</label>

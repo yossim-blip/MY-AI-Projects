@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// ShelvX Stage 1-3. Default deny; every path below is an explicit exception.
+// ShelvX Stage 1-5. Default deny; every path below is an explicit exception.
 // Clients never create users/households/members or touch allowlist: the
 // `bootstrapUser` function (Admin SDK) does that.
 service cloud.firestore {
@@ -107,6 +107,16 @@ service cloud.firestore {
             || isMember(request.resource.data.activeHouseholdId))
         && (request.resource.data.marketingOptIn == resource.data.marketingOptIn
             || validOptIn(request.resource.data.marketingOptIn));
+
+      // Devices that get pushes (Stage 5): each person manages their own.
+      match /devices/{deviceId} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['fcmToken', 'lastSeenAt'])
+          && request.resource.data.keys().hasAll(['fcmToken', 'lastSeenAt'])
+          && validText(request.resource.data.fcmToken, 4096)
+          && request.resource.data.lastSeenAt == request.time;
+      }
     }
 
     match /households/{hid} {

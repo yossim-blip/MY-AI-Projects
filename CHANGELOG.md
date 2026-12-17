@@ -42,3 +42,10 @@
 - Task 4: invitation page (survives sign-up, email verification and reload), "Household and members" page (remove, hand over, leave, invitations with copy and share), household menu in the header.
 - Review fixes: a shared household shows its owner's name in the household menu; edits made while a wipe waits are sent first; the wipe runs at app start, under a lock shared by all tabs, and every open tab restarts for it; the invitation page names the account that will join and offers another one; a second tab no longer stays on "Loading".
 - Task 5: end-to-end tests for joining, removal with the app open and closed, handing over, leaving, switching and offline.
+
+## Unreleased (Stage 5: Warranty alerts)
+- Task 1: alert rules shared by the server and the app (thresholds, days left, sending hours), and the warranty page: ending within 30 days, then ended.
+- Task 2: hourly alert job: thresholds and messages are recorded in one batch and then delivered by email and push in each person's language; three attempts, no repeats, local stand-ins for both channels; `maintenance` moved to its own file and runs each part even when another fails.
+- Task 3: rules for `users/{uid}/devices`; reminders, outbox and job records are closed to clients.
+- Task 4: alert switches in Settings (notifications on this device, email) with an explanation when the browser cannot notify; `push-sw.js` shows alerts; signing out ends this device's subscription.
+- Task 5: `npm run alerts`, and end-to-end tests for the warranty page, settings, delivery once per person and sign-out.

@@ -7,31 +7,33 @@ import { connectFunctionsEmulator, getFunctions } from "firebase/functions";
 import { connectStorageEmulator, getStorage } from "firebase/storage";
 
 const env = import.meta.env;
-const app = initializeApp({
+/** The Firebase app, for services that are loaded later (messaging). */
+export const firebaseApp = initializeApp({
   apiKey: env.VITE_FIREBASE_API_KEY,
   authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: env.VITE_FIREBASE_PROJECT_ID,
   appId: env.VITE_FIREBASE_APP_ID,
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
   storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
 });
 
 /** Firebase Auth instance. */
-export const auth = getAuth(app);
+export const auth = getAuth(firebaseApp);
 /**
  * Firestore instance with a persistent, multi-tab device cache: the whole inventory of the active household
  * lives there, so the app works offline and repeat launches read only changed records.
  */
-export const db = initializeFirestore(app, {
+export const db = initializeFirestore(firebaseApp, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: CACHE_SIZE_UNLIMITED }),
 });
 /** Cloud Functions instance (region us-east1). */
-export const functions = getFunctions(app, "us-east1");
+export const functions = getFunctions(firebaseApp, "us-east1");
 
 /**
  * Cloud Storage instance. Retry times are short on purpose: on a bad connection an upload should fail and let the
  * user try again instead of spinning for the default 10 minutes.
  */
-export const storage = getStorage(app);
+export const storage = getStorage(firebaseApp);
 storage.maxUploadRetryTime = 30_000;
 storage.maxOperationRetryTime = 15_000;
 

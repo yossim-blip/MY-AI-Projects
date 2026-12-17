@@ -27,6 +27,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,png,svg,webmanifest}"],
         navigateFallback: "/index.html",
+        // Shows warranty alerts (push); see public/push-sw.js.
+        importScripts: ["/push-sw.js"],
         // Firebase Auth helper pages (/__/auth/handler, /__/auth/action) must reach the network.
         navigateFallbackDenylist: [/^\/__\//],
       },

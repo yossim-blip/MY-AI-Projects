@@ -391,5 +391,34 @@
       "label": "Household",
       "failed": "The household could not be opened. Try again."
     }
+  },
+  "warranty": {
+    "soon": "Ending soon",
+    "expired": "Ended",
+    "left": {
+      "today": "Today is the last day",
+      "one": "1 day left",
+      "many": "{{n}} days left"
+    },
+    "ago": {
+      "one": "Ended yesterday",
+      "many": "Ended {{n}} days ago"
+    },
+    "until": "Until {{date}}",
+    "none": "Nothing ends in the next 30 days.",
+    "showMore": "Show more",
+    "alerts": "Alert settings"
+  },
+  "alerts": {
+    "title": "Warranty alerts",
+    "body": "We alert you 30, 14 and 7 days before a warranty ends, at about 09:00.",
+    "push": "Notifications on this device",
+    "email": "Email to {{email}}",
+    "denied": "Notifications are blocked for this site. Allow them in the browser's site settings, then come back.",
+    "dismissed": "Notifications were not allowed, so nothing was changed.",
+    "needs_install": "On iPhone and iPad, notifications work only from the Home Screen. Tap Share, choose Add to Home Screen, and open ShelvX from there.",
+    "unsupported": "This browser does not support notifications. You can still get emails.",
+    "offline": "Connect to the internet to change notifications on this device.",
+    "error": "That did not work. Try again."
   }
 }

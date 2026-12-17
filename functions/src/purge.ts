@@ -1,8 +1,4 @@
-import { Timestamp, getFirestore, type Firestore, type QueryDocumentSnapshot } from "firebase-admin/firestore";
-import { getStorage } from "firebase-admin/storage";
-import { logger } from "firebase-functions";
-import { onSchedule } from "firebase-functions/v2/scheduler";
-import { purgeInvites } from "./invites";
+import { Timestamp, type Firestore, type QueryDocumentSnapshot } from "firebase-admin/firestore";
 
 const RETENTION_DAYS = 30;
 const BATCH = 400;
@@ -70,10 +66,3 @@ export async function purgeDeleted(db: Firestore, bucket: PurgeBucket, now: Date
   const items = await purgeItems(db, bucket, cutoff);
   return { items: items.deleted, locations: await purgeLocations(db, cutoff), failed: items.failed };
 }
-
-/** Hourly maintenance: the one scheduled job of the product. Later stages add their work here. */
-export const maintenance = onSchedule({ region: "us-east1", schedule: "every 60 minutes", timeoutSeconds: 540 }, async () => {
-  const result = await purgeDeleted(getFirestore(), getStorage().bucket(), new Date());
-  await purgeInvites(getFirestore(), new Date());
-  if (result.failed > 0) logger.warn(`purge: ${result.failed} item(s) kept because their files could not be deleted`);
-});

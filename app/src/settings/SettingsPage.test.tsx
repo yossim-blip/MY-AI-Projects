@@ -8,7 +8,9 @@ const m = vi.hoisted(() => ({
   signOut: vi.fn(),
   owner: "dana",
 }));
-vi.mock("./settingsApi", () => ({ ...m.api, CONSENT_TEXT_VERSION: "2026-12-v1" }));
+vi.mock("../alerts/AlertSettings", () => ({ AlertSettings: () => null })); // has its own tests
+vi.mock("../firebase", () => ({ db: {} }));
+vi.mock("./settingsApi", async (original) => ({ persist: (await original<typeof import("./settingsApi")>()).persist, ...m.api, CONSENT_TEXT_VERSION: "2026-12-v1" }));
 vi.mock("../session/SessionProvider", () => ({
   useSession: () => ({
     session: {

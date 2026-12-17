@@ -37,10 +37,11 @@ Never disable certificate verification.
 | `npm run dev` | Build functions, start Auth/Firestore/Functions/Storage emulators and the app at http://localhost:5173. Local accounts and data are kept in `.emulator-data/` (git-ignored) and restored on the next start. Stop with Ctrl+C (it exports on exit); delete the folder to reset |
 | `npm run invite -- you@example.com` | Add an email to the allowlist of the running emulators |
 | `npm run demo -- you@example.com` | Add Hebrew and English sample locations and 40 items (varied warranty dates) to an existing local user. Refuses to run outside the `demo-shelvx` emulators; running it twice updates instead of duplicating |
+| `npm run alerts` | Run the warranty alert job once on the running emulators, as if it were this morning, and print the messages (`-- --at 2027-01-05T07:30:00Z` for another time) |
 | `npm run typecheck` | TypeScript checks for every workspace |
 | `npm test` | Unit tests (scripts, shared, app) |
 | `npm run test:rules` | Firestore and Cloud Storage security rules tests on the emulators |
-| `npm run test:functions` | Account setup, invitations, members, `deleteLocation` and purge tests on the emulator |
+| `npm run test:functions` | Account setup, invitations, members, `deleteLocation`, purge and warranty alert tests on the emulator |
 | `npm run build` | Build functions and the app |
 | `npm run test:e2e` | Playwright against emulators and the production build: 3 screen sizes x Hebrew/English (includes offline, sync and sign-out) |
 | `npm run check` | All of the above, in order. Must pass before a stage is done |
@@ -123,14 +124,30 @@ Never disable certificate verification.
 - **Try it:** with `npm run dev` running, create a link, then open it in a private window and sign up with any address.
   The verification link is printed in the `npm run dev` terminal.
 
+## Warranty alerts (Stage 5)
+
+- **Warranty page:** items whose warranty ends within 30 days, nearest first, then ended ones. It works offline.
+- **When:** 30, 14 and 7 days before the end, between 09:00 and 12:00 in the household's time zone (normally in the first hourly
+  run). An item added late gets only the nearest alert; a changed date starts again (`shared/src/alerts.ts`).
+- **Who:** every member, by their own switches under Settings and in their own language. One message lists all the items due.
+- **How:** the hourly `maintenance` function records each threshold (`households/{id}/reminders`) and adds the messages to `outbox` in
+  one atomic batch, then delivers them. Two parallel runs cannot alert twice. A failed message is tried three times and then kept as
+  `failed`. One that was cut off in the middle is not repeated, because it may have been sent. Messages are deleted after 30 days.
+- **Local only for now:** no mail provider is chosen. Under the emulators emails and pushes are written to `devMessages`; elsewhere an
+  email fails with `not_configured`. A provider needs one `MailSender` in `functions/src/alerts/senders.ts`. Real push also needs
+  `VITE_FIREBASE_VAPID_KEY` and `VITE_FIREBASE_MESSAGING_SENDER_ID` in the app and `APP_URL` in the functions (Stage 7).
+- **Push is per device** (`users/{uid}/devices`). Signing out ends it, so the next person on a shared phone sees nothing. On iPhone and
+  iPad it works only from the Home Screen, and Settings says so.
+- **Try it:** `npm run demo -- you@example.com`, then `npm run alerts`. Running it again sends nothing new.
+
 ## Layout
 
 ```text
-shared/     language matching, email, document types, inventory validation, location tree, warranty status, search
-functions/  account setup, invitation, member and deleteLocation callables and the hourly maintenance purge (also deletes item files)
+shared/     language matching, email, document types, inventory validation, location tree, warranty status and alert rules, search
+functions/  account setup, invitation, member and deleteLocation callables and the hourly maintenance: warranty alerts and purges
 app/        React + Vite PWA (i18n, auth, session gate, shell, settings, inventory sync, locations, items, files)
 tests/rules security rules tests      e2e/  Playwright tests and seeding
-firestore.rules, storage.rules, firebase.json        scripts/  dev, java, invite, demo-data and icon helpers
+firestore.rules, storage.rules, firebase.json        scripts/  dev, java, invite, demo-data, alerts and icon helpers
 ```
 
 ## Add a language
