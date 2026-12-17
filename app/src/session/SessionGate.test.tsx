@@ -1,0 +1,68 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import type { User } from "firebase/auth";
+
+const authState = vi.hoisted(() => ({ cb: null as null | ((u: unknown) => void), signOut: vi.fn() }));
+vi.mock("../firebase", () => ({ auth: {}, db: {}, functions: {} }));
+vi.mock("firebase/auth", () => ({
+  onAuthStateChanged: (_a: unknown, cb: (u: unknown) => void) => { authState.cb = cb; return () => {}; },
+  signOut: authState.signOut,
+}));
+const setup = vi.hoisted(() => ({ runSetup: vi.fn() }));
+vi.mock("./bootstrapClient", () => ({ runSetup: setup.runSetup, watchReady: () => () => {} }));
+
+import { initI18n } from "../i18n";
+import { SignInPage } from "../auth/SignInPage";
+import { SessionProvider } from "./SessionProvider";
+import { SessionGate } from "./SessionGate";
+
+const user = { uid: "dana", email: "dana@example.com", emailVerified: true } as User;
+const readyOutcome = {
+  status: "ready",
+  profile: { displayName: "Dana", locale: "en", activeHouseholdId: "h1" },
+  household: { name: "My home", ownerUid: "dana" },
+};
+
+function renderGate() {
+  return render(
+    <MemoryRouter>
+      <SessionProvider>
+        <SessionGate signedOut={<SignInPage />}><p>app content</p></SessionGate>
+      </SessionProvider>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(async () => {
+  localStorage.clear();
+  setup.runSetup.mockReset();
+  authState.signOut.mockReset();
+  await initI18n();
+});
+
+test("signed out shows the sign-in heading and no children", async () => {
+  renderGate();
+  authState.cb!(null);
+  expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+  expect(screen.queryByText("app content")).not.toBeInTheDocument();
+});
+
+test("not invited shows the email and a sign-out button", async () => {
+  setup.runSetup.mockResolvedValue({ status: "not_invited" });
+  renderGate();
+  authState.cb!(user);
+  expect(await screen.findByText(/dana@example\.com/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  expect(authState.signOut).toHaveBeenCalledTimes(1);
+});
+
+test("setup failure shows retry; retry that succeeds shows the children", async () => {
+  setup.runSetup.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(readyOutcome);
+  renderGate();
+  authState.cb!(user);
+  await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("app content")).toBeInTheDocument();
+  expect(setup.runSetup).toHaveBeenCalledTimes(2);
+});

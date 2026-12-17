@@ -5,3 +5,4 @@
 - Task 2: added app i18n, vite 8 via root npm override (vitest 5 pulled vite 7, type clash).
 - Task 3: Firestore security rules (default deny, household membership) with emulator tests; `npm run test:rules`.
 - Task 4: `bootstrapUser` callable (allowlist check, personal household, idempotent) with emulator tests; `npm run test:functions`.
+- Task 5: sign-in, sign-up (double-submit guard), Google, password reset, not-invited and setup-retry screens, session gate.

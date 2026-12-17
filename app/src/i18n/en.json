@@ -1,3 +1,23 @@
 {
-  "app": { "name": "ShelvX", "loading": "Loading…" }
+  "app": { "name": "ShelvX", "loading": "Loading…" },
+  "auth": {
+    "signIn": { "title": "Sign in", "submit": "Sign in", "noAccount": "No account yet?", "forgot": "Forgot your password?" },
+    "signUp": { "title": "Create account", "submit": "Create account", "haveAccount": "Already have an account?", "note": "ShelvX is invite-only during the beta." },
+    "reset": { "title": "Reset password", "submit": "Send reset link", "sent": "If an account exists for this email, we sent a link to reset the password.", "back": "Back to sign in" },
+    "google": "Continue with Google",
+    "or": "or",
+    "field": { "name": "Name", "email": "Email", "password": "Password" },
+    "notInvited": { "title": "You are not on the beta list yet", "body": "{{email}} has not been invited to ShelvX yet. Ask for an invitation, then sign in again." },
+    "setupError": { "title": "We could not finish setting up your account", "body": "Check your connection and try again.", "retry": "Try again" },
+    "signOut": "Sign out",
+    "error": {
+      "invalidCredentials": "The email or password is incorrect.",
+      "emailInUse": "This email is already registered. Try signing in instead.",
+      "weakPassword": "The password is too weak. Use at least 6 characters.",
+      "cancelled": "Sign-in was cancelled.",
+      "network": "No connection. Check your network and try again.",
+      "tooMany": "Too many attempts. Wait a moment and try again.",
+      "generic": "Something went wrong. Please try again."
+    }
+  }
 }
