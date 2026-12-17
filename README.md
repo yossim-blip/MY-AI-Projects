@@ -3,9 +3,10 @@
 Phone-first PWA for home storage, items, receipts and warranty expiry. Also used on tablet and desktop.
 Hebrew (RTL) and English first. Invite-only beta.
 
-**Status: Stage 2 of 7 (inventory).** Stage 1 gave sign-up, sign-in, beta allowlist, personal household, security
+**Status: Stage 3 of 7 (files).** Stage 1 gave sign-up, sign-in, beta allowlist, personal household, security
 rules, responsive shell, settings and PWA. Stage 2 adds the location tree, items, instant search and filters,
-trash with undo, offline use and low-cost sync, and a safe sign-out. Files, invitations, the warranty page and
+trash with undo, offline use and low-cost sync, and a safe sign-out. Stage 3 adds one photo and up to five
+receipts or documents per item. Invitations, the warranty page and
 alerts come in later stages (see `docs/superpowers/plans/2026-12-17-shelvx-roadmap.md`). Everything runs on **local emulators only**
 (project `demo-shelvx`); there is no cloud project yet.
 
@@ -80,14 +81,35 @@ Never disable certificate verification.
   so the next person on the device sees none of it. The chosen language is kept.
 - Under emulators, `window.__shelvxSync` exposes `{ fullSyncs, serverDocs }` for tests.
 
+## Files: photos, receipts and documents (Stage 3)
+
+- **What:** each item has at most one photo and five documents (PDF or image). Types are detected from the file's
+  bytes, never from its name: JPEG, PNG, WebP, PDF. Limits live in `shared/src/files.ts`; Storage and Firestore rules
+  enforce the same ones (10 MB per stored file, `storage.rules`, `firestore.rules`).
+- **Prepared on the device** (`app/src/files/prepareFile.ts`): images are decoded and re-encoded through a canvas, which
+  applies the EXIF rotation and **removes all metadata, including GPS location**. Photos shrink to 1600 px, document
+  scans to 2400 px. A source image up to 50 MB is accepted; the stored result must be under 10 MB. A PDF is stored as it is.
+- **Storage layout:** `households/{hid}/items/{itemId}/{fileId}` with a random id, never overwritten. The item document
+  holds `photo` and `documents` (`FileRef`: path, type, size, original name). Storage rules read Firestore for
+  household membership, so only members can read or add files; nobody can list or overwrite.
+- **Order of writes:** upload first, then the item update; a file whose update was refused is deleted again. A replaced
+  or removed file is deleted only after the server accepted the change. The hourly purge deletes an item's files with it.
+- **Documents change one at a time** (add one or remove one): this keeps the Firestore rule within its 1,000-expression
+  limit. Two members adding a fifth document at once: the second is refused and sees an error.
+- **Offline:** photos viewed once are kept in Cache Storage (`shelvx-photos`, the 200 newest) and wiped on sign-out
+  and on "delete local data". A photo never viewed on this device says a connection is needed. Documents are never
+  cached. Adding or replacing needs a connection (the controls say so); an upload cut by going offline fails at once.
+- **Camera:** touch devices get a "take photo" button next to "choose file".
+- Needs the Storage emulator on port 9199 (`npm run dev` starts it).
+
 ## Layout
 
 ```text
 shared/     language matching, email, document types, inventory validation, location tree, warranty status, search
-functions/  bootstrapUser, deleteLocation callables and the hourly maintenance purge
-app/        React + Vite PWA (i18n, auth, session gate, shell, settings, inventory sync, locations, items)
+functions/  bootstrapUser, deleteLocation callables and the hourly maintenance purge (also deletes item files)
+app/        React + Vite PWA (i18n, auth, session gate, shell, settings, inventory sync, locations, items, files)
 tests/rules security rules tests      e2e/  Playwright tests and seeding
-firestore.rules, firebase.json        scripts/  dev, java, invite, demo-data and icon helpers
+firestore.rules, storage.rules, firebase.json        scripts/  dev, java, invite, demo-data and icon helpers
 ```
 
 ## Add a language
