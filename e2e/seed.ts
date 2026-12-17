@@ -138,7 +138,15 @@ export async function putStoredFile(path: string, data: Buffer, contentType: str
 /** Files stored for an item, as the server holds them. */
 export async function storedFiles(hid: string, itemId: string): Promise<{ id: string; contentType: string; bytes: Buffer }[]> {
   const [files] = await admin().bucket.getFiles({ prefix: `households/${hid}/items/${itemId}/` });
-  return Promise.all(files.map(async (f) => ({ id: f.name.split("/").pop()!, contentType: String(f.metadata.contentType), bytes: (await f.download())[0] })));
+  const read = await Promise.all(files.map(async (f) => {
+    try {
+      return { id: f.name.split("/").pop()!, contentType: String(f.metadata.contentType), bytes: (await f.download())[0] };
+    } catch (e) {
+      if ((e as { code?: number }).code === 404) return null; // deleted between listing and download: it is gone, as the caller waits for
+      throw e;
+    }
+  }));
+  return read.filter((f) => f !== null);
 }
 
 /** The item document as stored on the server. */
