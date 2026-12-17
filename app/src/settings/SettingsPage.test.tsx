@@ -1,0 +1,85 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+const m = vi.hoisted(() => ({
+  api: { saveLocale: vi.fn(), saveMarketingOptIn: vi.fn(), renameHousehold: vi.fn() },
+  signOut: vi.fn(),
+  owner: "dana",
+}));
+vi.mock("./settingsApi", () => ({ ...m.api, CONSENT_TEXT_VERSION: "2026-12-v1" }));
+vi.mock("../session/SessionProvider", () => ({
+  useSession: () => ({
+    session: {
+      status: "ready", uid: "dana", email: "dana@example.com", emailVerified: true,
+      profile: { displayName: "Dana", locale: "he", activeHouseholdId: "h1", marketingOptIn: { granted: false } },
+      household: { name: "My home", ownerUid: m.owner },
+    },
+    retrySetup: vi.fn(), signOut: m.signOut,
+  }),
+}));
+
+import { initI18n, setLocale } from "../i18n";
+import { SettingsPage } from "./SettingsPage";
+
+beforeEach(async () => {
+  localStorage.clear();
+  m.owner = "dana";
+  for (const f of [...Object.values(m.api), m.signOut]) f.mockReset().mockResolvedValue(undefined);
+  await initI18n();
+  await setLocale("en");
+});
+
+describe("SettingsPage", () => {
+  test("choosing Hebrew saves the locale and flips the direction", async () => {
+    render(<SettingsPage />);
+    await userEvent.selectOptions(screen.getByLabelText("Language"), "he");
+    expect(m.api.saveLocale).toHaveBeenCalledWith("dana", "he");
+    expect(document.documentElement).toHaveAttribute("dir", "rtl");
+  });
+  test("consent switch starts off and saves when turned on", async () => {
+    render(<SettingsPage />);
+    const sw = screen.getByRole("switch");
+    expect(sw).not.toBeChecked();
+    await userEvent.click(sw);
+    expect(m.api.saveMarketingOptIn).toHaveBeenCalledWith("dana", true);
+  });
+  test("failed consent save returns the switch to off and shows an alert", async () => {
+    m.api.saveMarketingOptIn.mockRejectedValue(new Error("denied"));
+    render(<SettingsPage />);
+    await userEvent.click(screen.getByRole("switch"));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("switch")).not.toBeChecked();
+  });
+  test("household name is editable for the owner and read-only otherwise", () => {
+    const { unmount } = render(<SettingsPage />);
+    expect(screen.getByLabelText("Household name")).not.toHaveAttribute("readonly");
+    unmount();
+    m.owner = "someone-else";
+    render(<SettingsPage />);
+    expect(screen.getByLabelText("Household name")).toHaveAttribute("readonly");
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+  });
+  test("a household name of only spaces shows validation and does not save", async () => {
+    render(<SettingsPage />);
+    const input = screen.getByLabelText("Household name");
+    await userEvent.clear(input);
+    await userEvent.type(input, "   ");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a name");
+    expect(m.api.renameHousehold).not.toHaveBeenCalled();
+  });
+  test("a valid new name is saved trimmed", async () => {
+    render(<SettingsPage />);
+    const input = screen.getByLabelText("Household name");
+    await userEvent.clear(input);
+    await userEvent.type(input, "  Beach house ");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(m.api.renameHousehold).toHaveBeenCalledWith("h1", "Beach house");
+  });
+  test("sign-out button calls signOut once", async () => {
+    render(<SettingsPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(m.signOut).toHaveBeenCalledTimes(1);
+  });
+});

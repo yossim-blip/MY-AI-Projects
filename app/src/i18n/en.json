@@ -76,5 +76,22 @@
       "title": "No warranties tracked",
       "body": "Items with a warranty expiry date will appear here."
     }
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "household": {
+      "name": "Household name",
+      "save": "Save",
+      "saved": "Saved."
+    },
+    "consent": {
+      "title": "Offers",
+      "text": "I want to receive purchase and warranty extension offers. I can turn this off at any time."
+    },
+    "error": {
+      "save": "Could not save. Check your connection and try again.",
+      "nameRequired": "Enter a name (up to 80 characters)."
+    }
   }
 }
