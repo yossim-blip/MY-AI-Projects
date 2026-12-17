@@ -25,6 +25,7 @@ a { color: var(--color-primary); }
 .row { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .muted { color: var(--color-muted); }
 .center { display: grid; place-items: center; min-block-size: 50vh; }
+.panel { padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .empty { padding: var(--space-4) var(--space-3); border: 1px dashed var(--color-border); border-radius: var(--radius); text-align: center; background: var(--color-surface); }
 .consent { display: flex; gap: var(--space-2); align-items: flex-start; }
 .consent input { inline-size: 24px; min-block-size: 24px; flex: none; margin-block-start: 2px; }

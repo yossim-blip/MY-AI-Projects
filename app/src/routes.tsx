@@ -8,6 +8,7 @@ import { AppShell } from "./shell/AppShell";
 import { EmptyPage } from "./shell/EmptyPage";
 import { InventoryProvider } from "./inventory/InventoryProvider";
 import { ItemsPage } from "./items/ItemsPage";
+import { LocationsPage } from "./locations/LocationsPage";
 
 /** Routes for signed-out visitors; everything else goes to /sign-in. */
 export function SignedOutRoutes() {
@@ -28,7 +29,8 @@ export function SignedInRoutes() {
     <Routes>
       <Route element={<AppShell />}>
         <Route path="/items" element={<ItemsPage />} />
-        <Route path="/locations" element={<EmptyPage section="locations" />} />
+        <Route path="/locations" element={<LocationsPage />} />
+        <Route path="/locations/:id" element={<LocationsPage />} />
         <Route path="/warranty" element={<EmptyPage section="warranty" />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/items" replace />} />

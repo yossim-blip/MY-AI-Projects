@@ -8,6 +8,8 @@ export interface LocationTree {
   childrenOf(id: string): string[];
   /** Names from the root down to `id`; empty for an unknown id. */
   pathOf(id: string): string[];
+  /** Parent after cycle and missing-parent repair; null for roots and unknown ids. */
+  parentOf(id: string): string | null;
   descendantsOf(id: string): Set<string>;
   /** False when moving `id` under itself or one of its descendants. */
   canMove(id: string, newParentId: string | null): boolean;
@@ -72,6 +74,7 @@ export function buildTree(locations: readonly TreeLocation[]): LocationTree {
       for (let cur: string | null | undefined = id; cur && byId.has(cur); cur = parent.get(cur)) names.unshift(byId.get(cur)!.name);
       return names;
     },
+    parentOf: (id) => parent.get(id) ?? null,
     descendantsOf,
     canMove: (id, newParentId) => newParentId === null || (newParentId !== id && !descendantsOf(id).has(newParentId)),
     has: (id) => byId.has(id),

@@ -103,5 +103,47 @@
       "nameRequired": "Enter a name (up to 80 characters)."
     },
     "saved": "Saved."
+  },
+  "locations": {
+    "add": "Add location",
+    "addSub": "Add sub-location",
+    "addItem": "Add item here",
+    "edit": "Rename or move",
+    "delete": "Delete location",
+    "subLocations": "Sub-locations",
+    "itemsHere": "Items here",
+    "noSub": "No sub-locations.",
+    "noItems": "No items here.",
+    "unplaced": "No location",
+    "unplacedHint": "Items whose location was deleted or is unknown.",
+    "itemsCount": "Items: {{n}}",
+    "treeLabel": "Location tree",
+    "breadcrumb": "Location path",
+    "all": "All locations",
+    "notFound": "This location was not found. It may have been deleted.",
+    "back": "Back to locations",
+    "notEmpty": "This location still has items or sub-locations. Move or remove them first.",
+    "deleteOffline": "Deleting a location needs a connection. Try again when you are online.",
+    "deleteFailed": "Could not delete the location. Try again.",
+    "unknown": "Unknown location",
+    "form": {
+      "name": "Name",
+      "kind": "Type",
+      "parent": "Inside",
+      "topLevel": "Top level (not inside another location)",
+      "save": "Save",
+      "cancel": "Cancel",
+      "nameRequired": "Enter a name (up to 80 characters)."
+    },
+    "kind": {
+      "building": "Building",
+      "room": "Room",
+      "yard": "Yard",
+      "storage": "Storage room",
+      "cabinet": "Cabinet",
+      "shelf": "Shelf",
+      "box": "Box",
+      "other": "Other"
+    }
   }
 }

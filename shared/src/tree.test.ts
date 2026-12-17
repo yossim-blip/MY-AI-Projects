@@ -48,3 +48,12 @@ test("siblings sort by name", () => {
   const t = buildTree([loc("1", null, "ב"), loc("2", null, "א"), loc("3", null, "Zed")]);
   expect(t.roots.map((id) => t.pathOf(id)[0])).toEqual(["א", "ב", "Zed"]);
 });
+
+test("parentOf follows the repaired tree", () => {
+  const t = buildTree([loc("a", "b"), loc("b", "a"), loc("c", "b"), loc("d", "gone")]);
+  expect(t.parentOf("a")).toBeNull();
+  expect(t.parentOf("b")).toBe("a");
+  expect(t.parentOf("c")).toBe("b");
+  expect(t.parentOf("d")).toBeNull();
+  expect(t.parentOf("zzz")).toBeNull();
+});

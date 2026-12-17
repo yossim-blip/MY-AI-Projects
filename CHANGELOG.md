@@ -18,3 +18,4 @@
 - Task 2: Firestore rules for items and locations (members only, no hard delete, server timestamps, field limits); rules tests now run file by file.
 - Task 3: `deleteLocation` callable (transactional soft delete, refuses non-empty) and hourly `maintenance` purge of items/locations trashed over 30 days.
 - Task 4: persistent multi-tab Firestore cache, cache-only UI listeners, delta sync by `updatedAt` cursor with count-check recovery, offline-first profile load, write API that never awaits.
+- Task 5: location tree page (one level on phone, tree beside from 768px), form, path picker excluding descendants, guarded delete, "No location" entry.

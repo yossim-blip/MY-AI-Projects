@@ -1,0 +1,19 @@
+/* Phone: one level at a time. From 768px the tree sits beside the selected location. */
+.layout { display: block; }
+.tree { display: none; }
+.tree ul { list-style: none; margin: 0; padding-inline-start: var(--space-3); }
+.tree > ul { padding-inline-start: 0; }
+.tree a { display: block; padding-block: var(--space-1); text-decoration: none; overflow-wrap: anywhere; }
+.tree a[aria-current="page"] { font-weight: 700; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.list a {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); min-block-size: var(--tap);
+  padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius);
+  background: var(--color-surface); text-decoration: none; color: inherit; overflow-wrap: anywhere;
+}
+.crumbs ol { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0 0 var(--space-3); padding: 0; }
+.crumbs li + li::before { content: "›"; margin-inline-end: var(--space-1); color: var(--color-muted); }
+@media (min-width: 768px) {
+  .layout { display: grid; grid-template-columns: 220px 1fr; gap: var(--space-4); align-items: start; }
+  .tree { display: block; position: sticky; inset-block-start: var(--space-3); }
+}
