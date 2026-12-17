@@ -14,7 +14,7 @@ function TreeList({ ids, current }: { ids: string[]; current: string | undefined
     <ul>
       {ids.map((id) => (
         <li key={id}>
-          <Link to={`/locations/${id}`} aria-current={id === current ? "page" : undefined} dir="auto">{tree.pathOf(id).at(-1)}</Link>
+          <Link to={`/locations/${id}`} aria-current={id === current ? "page" : undefined}><bdi>{tree.pathOf(id).at(-1)}</bdi></Link>
           {tree.childrenOf(id).length > 0 && <TreeList ids={tree.childrenOf(id)} current={current} />}
         </li>
       ))}

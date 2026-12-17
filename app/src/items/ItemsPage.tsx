@@ -87,7 +87,7 @@ export function ItemsPage() {
                   <li key={i.id}>
                     <Link to={`/items/${i.id}`} className="panel" style={{ display: "block", color: "inherit", textDecoration: "none" }}>
                       <strong dir="auto">{i.name}</strong>
-                      <div className="muted" dir="auto">{tree.has(i.locationId) ? tree.pathOf(i.locationId).join(" › ") : t("locations.unplaced")}</div>
+                      <div className="muted"><bdi>{tree.has(i.locationId) ? tree.pathOf(i.locationId).join(" › ") : t("locations.unplaced")}</bdi></div>
                       <div className="row">
                         {i.quantity > 1 && <span className="badge">{t("items.qty", { n: i.quantity })}</span>}
                         {status !== "none" && <span className={`badge${status === "expired" ? " bad" : status === "expiring_soon" ? " warn" : ""}`}>{t(`items.warranty.${status}`)}</span>}
