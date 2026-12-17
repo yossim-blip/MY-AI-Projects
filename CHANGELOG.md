@@ -21,3 +21,4 @@
 - Task 5: location tree page (one level on phone, tree beside from 768px), form, path picker excluding descendants, guarded delete, "No location" entry.
 - Task 6: items list with instant search and URL-backed filters (100 rows at a time), add/edit form (offline-safe, one-shot submit, More details), item page, trash with undo and days left.
 - Task 7: sync/offline indicator and write-error alert, sign-out that warns about unsynced changes and wipes the device cache and sync cursors (with a boot-time retry flag), E2E for inventory, offline, concurrent edits, orphaned items, sign-out wipe and keyboard/overflow.
+- Task 8: Stage 1 polish (language save rollback, one Google popup, no leaked sign-up name, trimmed-name rules, aria-invalid on auth forms), `npm run demo`, persistent emulator data, README.

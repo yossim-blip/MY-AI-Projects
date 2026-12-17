@@ -107,4 +107,13 @@ describe("SettingsPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign out and discard" }));
     expect(m.signOut).toHaveBeenLastCalledWith({ discardPending: true });
   });
+
+  test("a failed language save returns to the previous language and shows an alert", async () => {
+    m.api.saveLocale.mockRejectedValueOnce(new Error("offline"));
+    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
+    await userEvent.selectOptions(screen.getByLabelText("Language"), "he");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute("dir", "ltr");
+    expect(document.documentElement).toHaveAttribute("lang", "en");
+  });
 });

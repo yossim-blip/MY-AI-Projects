@@ -26,8 +26,10 @@ export function SettingsPage() {
   async function onLanguage(value: string) {
     if (!isLocale(value) || !ready) return;
     setError(null); setSaved(false);
+    const previous = getLocale();
     await setLocale(value);
-    try { await saveLocale(ready.uid, value); setSaved(true); } catch { setError("settings.error.save"); }
+    try { await saveLocale(ready.uid, value); setSaved(true); }
+    catch { await setLocale(previous); setError("settings.error.save"); } // show the saved language again, not the unsaved one
   }
 
   async function onConsent(next: boolean) {

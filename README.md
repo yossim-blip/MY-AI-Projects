@@ -3,9 +3,10 @@
 Phone-first PWA for home storage, items, receipts and warranty expiry. Also used on tablet and desktop.
 Hebrew (RTL) and English first. Invite-only beta.
 
-**Status: Stage 1 of 7 (foundation).** Sign-up, sign-in, beta allowlist, personal household, security rules,
-responsive shell, settings, PWA and tests. Items, locations and warranties come in later stages
-(see `docs/superpowers/plans/2026-12-17-shelvx-roadmap.md`). Everything runs on **local emulators only**
+**Status: Stage 2 of 7 (inventory).** Stage 1 gave sign-up, sign-in, beta allowlist, personal household, security
+rules, responsive shell, settings and PWA. Stage 2 adds the location tree, items, instant search and filters,
+trash with undo, offline use and low-cost sync, and a safe sign-out. Files, invitations, the warranty page and
+alerts come in later stages (see `docs/superpowers/plans/2026-12-17-shelvx-roadmap.md`). Everything runs on **local emulators only**
 (project `demo-shelvx`); there is no cloud project yet.
 
 ## Prerequisites
@@ -31,14 +32,15 @@ Never disable certificate verification.
 | Command | What it does |
 |---|---|
 | `npm install` | Install all workspaces |
-| `npm run dev` | Build functions, start Auth/Firestore/Functions emulators and the app at http://localhost:5173 |
+| `npm run dev` | Build functions, start Auth/Firestore/Functions emulators and the app at http://localhost:5173. Local accounts and data are kept in `.emulator-data/` (git-ignored) and restored on the next start. Stop with Ctrl+C (it exports on exit); delete the folder to reset |
 | `npm run invite -- you@example.com` | Add an email to the allowlist of the running emulators |
+| `npm run demo -- you@example.com` | Add Hebrew and English sample locations and 40 items (varied warranty dates) to an existing local user. Refuses to run outside the `demo-shelvx` emulators; running it twice updates instead of duplicating |
 | `npm run typecheck` | TypeScript checks for every workspace |
-| `npm test` | Unit tests (shared, app) |
+| `npm test` | Unit tests (scripts, shared, app) |
 | `npm run test:rules` | Firestore security rules tests on the emulator |
-| `npm run test:functions` | `bootstrapUser` tests on the emulator |
+| `npm run test:functions` | `bootstrapUser`, `deleteLocation` and purge tests on the emulator |
 | `npm run build` | Build functions and the app |
-| `npm run test:e2e` | Playwright against emulators and the production build: 3 screen sizes x Hebrew/English |
+| `npm run test:e2e` | Playwright against emulators and the production build: 3 screen sizes x Hebrew/English (includes offline, sync and sign-out) |
 | `npm run check` | All of the above, in order. Must pass before a stage is done |
 
 ## Try it locally
@@ -49,15 +51,42 @@ Never disable certificate verification.
    first (an unverified address cannot claim an invitation). The emulator prints the verification link in the
    `npm run dev` terminal; open it, then press "I verified, continue". An email that is not invited sees the
    "not on the beta list" page and no data is created.
+4. For sample data: `npm run demo -- you@example.com`. The open page fills in by itself.
+5. To try offline use, switch the browser to offline in DevTools (Network tab). Changes show as waiting to
+   sync and upload when the connection returns.
+
+## Inventory, offline use and sync (Stage 2)
+
+- **Data:** `households/{hid}/locations` (a tree through `parentId`) and `households/{hid}/items`. Types, limits and
+  validation are in `shared/src/inventory.ts`; the same limits are enforced by `firestore.rules`.
+  Nothing is hard-deleted by clients: a trashed item has `deletedAt`; a location is deleted by the
+  `deleteLocation` function (only when empty). The hourly `maintenance` function purges records deleted
+  over 30 days ago.
+- **Reads come from the device cache.** Firestore keeps a persistent, multi-tab cache of the active household's whole
+  inventory. The screens listen only to that cache (`source: "cache"`), so they cost no server reads and work offline.
+  Search and filters run on the device (`shared/src/search.ts`).
+- **Low-cost sync** (`app/src/inventory/sync.ts`, rules in `syncPolicy.ts`): a second listener asks the server only for
+  records with `updatedAt` newer than the last one seen (minus a 60 s overlap), so a repeat launch reads only what
+  changed. A device with no cursor, or idle for over 30 days, does a full sync. Every write sets `updatedAt` to server
+  time, which is what the cursor relies on. If the cache was cleared while the cursor survived, a server count that
+  differs from the cached count triggers one full sync.
+- **Writes never wait for the network.** `inventoryApi.ts` starts the write and returns at once; offline, the screen
+  shows the result immediately, marks it "waiting to sync", and reports a later rejection in an alert.
+- **Conflicts:** edits send only the changed fields, so two people editing different fields both win. For the same
+  field the last write to reach the server wins. An item whose location was deleted, or a location cycle created by
+  two offline moves, is shown under "No location" instead of disappearing.
+- **Sign-out** warns about unsynced changes, then deletes the device copy (IndexedDB data and sync cursors) and reloads,
+  so the next person on the device sees none of it. The chosen language is kept.
+- Under emulators, `window.__shelvxSync` exposes `{ fullSyncs, serverDocs }` for tests.
 
 ## Layout
 
 ```text
-shared/     language matching, email normalization, Firestore document types
-functions/  bootstrapUser callable (allowlist check, profile and household creation)
-app/        React + Vite PWA (i18n, auth, session gate, shell, settings)
+shared/     language matching, email, document types, inventory validation, location tree, warranty status, search
+functions/  bootstrapUser, deleteLocation callables and the hourly maintenance purge
+app/        React + Vite PWA (i18n, auth, session gate, shell, settings, inventory sync, locations, items)
 tests/rules security rules tests      e2e/  Playwright tests and seeding
-firestore.rules, firebase.json        scripts/  dev, java, invite and icon helpers
+firestore.rules, firebase.json        scripts/  dev, java, invite, demo-data and icon helpers
 ```
 
 ## Add a language

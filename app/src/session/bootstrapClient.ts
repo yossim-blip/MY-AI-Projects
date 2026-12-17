@@ -14,8 +14,8 @@ export type SetupOutcome =
 
 let pendingDisplayName: string | null = null;
 
-/** Remembers the name typed on the sign-up form, used by the setup that follows account creation. */
-export function setPendingDisplayName(name: string): void {
+/** Remembers the name typed on the sign-up form, used by the setup that follows account creation. `null` forgets it. */
+export function setPendingDisplayName(name: string | null): void {
   pendingDisplayName = name;
 }
 

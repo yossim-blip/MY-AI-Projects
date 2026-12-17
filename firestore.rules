@@ -14,6 +14,8 @@ service cloud.firestore {
     }
 
     function validText(v, max) { return v is string && v.size() >= 1 && v.size() <= max; }
+    // A name people see: at least one character that is not a space.
+    function validName(v, max) { return validText(v, max) && v.trim().size() >= 1; }
 
     // marketingOptIn: exactly three keys, server time, short text version.
     function validOptIn(o) {
@@ -73,7 +75,7 @@ service cloud.firestore {
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
              ['displayName', 'locale', 'activeHouseholdId', 'pushEnabled', 'emailEnabled', 'marketingOptIn'])
-        && validText(request.resource.data.displayName, 80)
+        && validName(request.resource.data.displayName, 80)
         && request.resource.data.locale is string
         && request.resource.data.locale.matches('^[a-z]{2}$')
         && request.resource.data.pushEnabled is bool
@@ -88,7 +90,7 @@ service cloud.firestore {
       allow get: if isMember(hid);
       allow update: if signedIn() && resource.data.ownerUid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'timeZone', 'country'])
-        && validText(request.resource.data.name, 80)
+        && validName(request.resource.data.name, 80)
         && request.resource.data.timeZone is string
         && request.resource.data.timeZone.size() <= 64
         && request.resource.data.timeZone.matches('^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$')

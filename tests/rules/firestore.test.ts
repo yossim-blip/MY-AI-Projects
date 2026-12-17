@@ -96,6 +96,8 @@ describe("denied", () => {
   test("invalid profile values", async () => {
     await assertFails(updateDoc(doc(as("eve"), "users/eve"), { activeHouseholdId: "h1" }));
     await assertFails(updateDoc(doc(as("alice"), "users/alice"), { displayName: "" }));
+    await assertFails(updateDoc(doc(as("alice"), "users/alice"), { displayName: "   " }));
+    await assertFails(updateDoc(doc(as("alice"), "households/h1"), { name: "   " }));
     await assertFails(updateDoc(doc(as("alice"), "users/alice"), { locale: "english" }));
     await assertFails(updateDoc(doc(as("alice"), "users/alice"), { pushEnabled: "yes" }));
   });
