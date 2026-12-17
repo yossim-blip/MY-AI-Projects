@@ -1,5 +1,6 @@
 /** Device-local inventory data: pending-change check and the wipe done at sign-out. */
 import { clearIndexedDbPersistence, collection, doc, getDocFromCache, getDocsFromCache, terminate } from "firebase/firestore";
+import { clearPhotoCache } from "../files/photoCache";
 import { db } from "../firebase";
 import { WIPE_FLAG, clearUserStorage } from "./bootWipe";
 
@@ -17,12 +18,13 @@ export async function hasPendingChanges(householdId: string, uid: string): Promi
 }
 
 /**
- * Removes the device copy of the inventory: terminates Firestore, clears its IndexedDB data and the sync
+ * Removes the device copy of the inventory and of viewed photos: terminates Firestore, clears its IndexedDB data and the sync
  * cursors. If clearing fails (another tab holds the database), a flag makes the next start delete it
  * before Firestore opens (`wipeIfFlagged` in bootWipe.ts).
  */
 export async function wipeLocalData(): Promise<void> {
   localStorage.setItem(WIPE_FLAG, "1");
+  await clearPhotoCache(); // before the flag is withdrawn: a photo must not outlive the sign-out
   try {
     await terminate(db);
     await clearIndexedDbPersistence(db);

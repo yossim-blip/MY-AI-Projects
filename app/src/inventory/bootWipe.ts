@@ -2,6 +2,8 @@
  * Wipe helpers that must not import Firebase: `wipeIfFlagged` runs at app start, before Firestore opens
  * its IndexedDB database.
  */
+import { clearPhotoCache } from "../files/photoCache";
+
 export const WIPE_FLAG = "shelvx.wipe";
 /** Marks this device as to be wiped at the next start, in case the app is closed before the wipe completes. */
 export const armWipe = () => localStorage.setItem(WIPE_FLAG, "1");
@@ -28,6 +30,7 @@ async function deleteFirestoreDatabases(): Promise<void> {
 export async function wipeIfFlagged(): Promise<void> {
   if (localStorage.getItem(WIPE_FLAG) === null) return;
   await deleteFirestoreDatabases();
+  await clearPhotoCache();
   clearUserStorage();
   localStorage.removeItem(WIPE_FLAG);
 }
