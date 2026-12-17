@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
@@ -19,7 +19,8 @@ vi.mock("../session/SessionProvider", () => ({
 
 vi.mock("../inventory/InventoryProvider", () => ({
   InventoryProvider: ({ children }: { children: unknown }) => children,
-  useInventory: () => ({ items: [], loaded: true }),
+  useWriteContext: () => ({ uid: "dana", householdId: "h1", onError: () => {} }),
+  useInventory: () => ({ items: [], trash: [], locations: [], loaded: true, today: "2026-12-17", tree: { roots: [], has: () => false } }),
 }));
 
 import { initI18n } from "../i18n";
@@ -40,7 +41,7 @@ describe("AppShell", () => {
   test("renders one nav with four links and marks /items as current", () => {
     renderAt("/items");
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
-    expect(screen.getAllByRole("link")).toHaveLength(4);
+    expect(within(screen.getByRole("navigation")).getAllByRole("link")).toHaveLength(4);
     expect(screen.getByRole("link", { name: "Items" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Settings" })).not.toHaveAttribute("aria-current");
   });

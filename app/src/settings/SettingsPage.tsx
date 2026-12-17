@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { LOCALE_META, SUPPORTED_LOCALES, isLocale } from "@shelvx/shared";
 import { getLocale, setLocale } from "../i18n";
@@ -68,6 +69,7 @@ export function SettingsPage() {
       </div>
       {saved && <p role="status">{t("settings.saved")}</p>}
       {error && <p role="alert">{t(error)}</p>}
+      <p><Link to="/trash">{t("items.trashPage.title")}</Link></p>
       <button type="button" onClick={() => void signOut()}>{t("auth.signOut")}</button>
     </section>
   );

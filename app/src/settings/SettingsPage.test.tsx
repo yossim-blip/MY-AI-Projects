@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 
 const m = vi.hoisted(() => ({
   api: { saveLocale: vi.fn(), saveMarketingOptIn: vi.fn(), renameHousehold: vi.fn() },
@@ -32,18 +33,18 @@ beforeEach(async () => {
 
 describe("SettingsPage", () => {
   test("choosing Hebrew saves the locale and flips the direction", async () => {
-    render(<SettingsPage />);
+    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
     await userEvent.selectOptions(screen.getByLabelText("Language"), "he");
     expect(m.api.saveLocale).toHaveBeenCalledWith("dana", "he");
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
   });
   test("a saved language change shows a confirmation", async () => {
-    render(<SettingsPage />);
+    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
     await userEvent.selectOptions(screen.getByLabelText("Language"), "he");
     expect(await screen.findByRole("status")).toBeInTheDocument();
   });
   test("consent switch starts off and saves when turned on", async () => {
-    render(<SettingsPage />);
+    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
     const sw = screen.getByRole("switch");
     expect(sw).not.toBeChecked();
     await userEvent.click(sw);
@@ -51,22 +52,22 @@ describe("SettingsPage", () => {
   });
   test("failed consent save returns the switch to off and shows an alert", async () => {
     m.api.saveMarketingOptIn.mockRejectedValue(new Error("denied"));
-    render(<SettingsPage />);
+    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
     await userEvent.click(screen.getByRole("switch"));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.getByRole("switch")).not.toBeChecked();
   });
   test("household name is editable for the owner and read-only otherwise", () => {
-    const { unmount } = render(<SettingsPage />);
+    const { unmount } = render(<MemoryRouter><SettingsPage /></MemoryRouter>);
     expect(screen.getByLabelText("Household name")).not.toHaveAttribute("readonly");
     unmount();
     m.owner = "someone-else";
-    render(<SettingsPage />);
+    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
     expect(screen.getByLabelText("Household name")).toHaveAttribute("readonly");
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
   });
   test("a household name of only spaces shows validation and does not save", async () => {
-    render(<SettingsPage />);
+    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
     const input = screen.getByLabelText("Household name");
     await userEvent.clear(input);
     await userEvent.type(input, "   ");
@@ -75,7 +76,7 @@ describe("SettingsPage", () => {
     expect(m.api.renameHousehold).not.toHaveBeenCalled();
   });
   test("a valid new name is saved trimmed", async () => {
-    render(<SettingsPage />);
+    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
     const input = screen.getByLabelText("Household name");
     await userEvent.clear(input);
     await userEvent.type(input, "  Beach house ");
@@ -83,7 +84,7 @@ describe("SettingsPage", () => {
     expect(m.api.renameHousehold).toHaveBeenCalledWith("h1", "Beach house");
   });
   test("sign-out button calls signOut once", async () => {
-    render(<SettingsPage />);
+    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(m.signOut).toHaveBeenCalledTimes(1);
   });

@@ -145,5 +145,110 @@
       "box": "Box",
       "other": "Other"
     }
+  },
+  "items": {
+    "add": "Add item",
+    "search": "Search items",
+    "clearFilters": "Clear filters",
+    "filters": "Filters",
+    "filtersCount": "Filters ({{n}})",
+    "allLocations": "All locations",
+    "allCategories": "All categories",
+    "anyWarranty": "Any warranty status",
+    "filterLocation": "Location",
+    "filterCategory": "Category",
+    "filterWarranty": "Warranty",
+    "showing": "Showing {{shown}} of {{total}}",
+    "showMore": "Show more",
+    "noResults": "No results",
+    "noResultsBody": "No item matches your search or filters.",
+    "pending": "Waiting to sync",
+    "qty": "Quantity: {{n}}",
+    "trashed": "Moved \"{{name}}\" to the trash.",
+    "undo": "Undo",
+    "notFound": "This item was not found. It may have been deleted.",
+    "back": "Back to items",
+    "inTrash": "This item is in the trash.",
+    "edit": "Edit",
+    "trash": "Move to trash",
+    "restore": "Restore",
+    "openTrash": "Open trash",
+    "more": "More details",
+    "chooseLocation": "Choose a location",
+    "save": "Save",
+    "cancel": "Cancel",
+    "addTitle": "Add item",
+    "editTitle": "Edit item",
+    "field": {
+      "name": "Name",
+      "location": "Location",
+      "quantity": "Quantity",
+      "category": "Category",
+      "description": "Description",
+      "condition": "Condition",
+      "brand": "Brand",
+      "model": "Model",
+      "tags": "Tags (separate with commas)",
+      "purchaseDate": "Purchase date",
+      "warrantyExpiresOn": "Warranty expires"
+    },
+    "detail": {
+      "location": "Location",
+      "quantity": "Quantity",
+      "category": "Category",
+      "condition": "Condition",
+      "brand": "Brand",
+      "model": "Model",
+      "tags": "Tags",
+      "description": "Description",
+      "purchaseDate": "Purchase date",
+      "warranty": "Warranty",
+      "none": "Not set"
+    },
+    "newLocation": {
+      "label": "New location name",
+      "create": "Create location",
+      "hint": "Create your first location to put this item in."
+    },
+    "error": {
+      "required": "This field is required.",
+      "tooLong": "This is too long.",
+      "invalid": "This value is not valid.",
+      "name": "Enter a name (up to 120 characters).",
+      "quantity": "Enter a whole number from 1 to 9999.",
+      "tags": "Up to 10 tags, 30 characters each.",
+      "locationId": "Choose a location.",
+      "date": "Enter a valid date.",
+      "beforePurchase": "The warranty cannot end before the purchase date."
+    },
+    "category": {
+      "tools": "Tools",
+      "electronics": "Electronics",
+      "appliances": "Appliances",
+      "garden": "Garden",
+      "home": "Home",
+      "furniture": "Furniture",
+      "sports": "Sports",
+      "automotive": "Automotive",
+      "other": "Other"
+    },
+    "condition": {
+      "new": "New",
+      "good": "Good",
+      "worn": "Worn",
+      "broken": "Broken"
+    },
+    "warranty": {
+      "none": "No warranty",
+      "active": "Active",
+      "expiring_soon": "Expiring soon",
+      "expired": "Expired"
+    },
+    "trashPage": {
+      "title": "Trash",
+      "empty": "The trash is empty.",
+      "daysLeft": "Days left: {{n}}",
+      "info": "Items in the trash are deleted for good after 30 days."
+    }
   }
 }

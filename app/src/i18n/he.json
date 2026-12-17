@@ -145,5 +145,110 @@
       "box": "קופסה",
       "other": "אחר"
     }
+  },
+  "items": {
+    "add": "הוספת פריט",
+    "search": "חיפוש פריטים",
+    "clearFilters": "ניקוי מסננים",
+    "filters": "מסננים",
+    "filtersCount": "מסננים ({{n}})",
+    "allLocations": "כל המיקומים",
+    "allCategories": "כל הקטגוריות",
+    "anyWarranty": "כל מצב אחריות",
+    "filterLocation": "מיקום",
+    "filterCategory": "קטגוריה",
+    "filterWarranty": "אחריות",
+    "showing": "מוצגים {{shown}} מתוך {{total}}",
+    "showMore": "הצגת עוד",
+    "noResults": "אין תוצאות",
+    "noResultsBody": "אף פריט אינו תואם לחיפוש או למסננים.",
+    "pending": "ממתין לסנכרון",
+    "qty": "כמות: {{n}}",
+    "trashed": "\"{{name}}\" הועבר לסל המחזור.",
+    "undo": "ביטול",
+    "notFound": "הפריט לא נמצא. ייתכן שנמחק.",
+    "back": "חזרה לפריטים",
+    "inTrash": "הפריט נמצא בסל המחזור.",
+    "edit": "עריכה",
+    "trash": "העברה לסל המחזור",
+    "restore": "שחזור",
+    "openTrash": "פתיחת סל המחזור",
+    "more": "פרטים נוספים",
+    "chooseLocation": "בחירת מיקום",
+    "save": "שמירה",
+    "cancel": "ביטול",
+    "addTitle": "הוספת פריט",
+    "editTitle": "עריכת פריט",
+    "field": {
+      "name": "שם",
+      "location": "מיקום",
+      "quantity": "כמות",
+      "category": "קטגוריה",
+      "description": "תיאור",
+      "condition": "מצב",
+      "brand": "יצרן",
+      "model": "דגם",
+      "tags": "תגיות (מופרדות בפסיקים)",
+      "purchaseDate": "תאריך רכישה",
+      "warrantyExpiresOn": "תום האחריות"
+    },
+    "detail": {
+      "location": "מיקום",
+      "quantity": "כמות",
+      "category": "קטגוריה",
+      "condition": "מצב",
+      "brand": "יצרן",
+      "model": "דגם",
+      "tags": "תגיות",
+      "description": "תיאור",
+      "purchaseDate": "תאריך רכישה",
+      "warranty": "אחריות",
+      "none": "לא הוגדר"
+    },
+    "newLocation": {
+      "label": "שם המיקום החדש",
+      "create": "יצירת מיקום",
+      "hint": "יש ליצור את המיקום הראשון כדי לשמור בו את הפריט."
+    },
+    "error": {
+      "required": "שדה חובה.",
+      "tooLong": "הערך ארוך מדי.",
+      "invalid": "הערך אינו תקין.",
+      "name": "יש להזין שם (עד 120 תווים).",
+      "quantity": "יש להזין מספר שלם בין 1 ל-9999.",
+      "tags": "עד 10 תגיות, עד 30 תווים בכל אחת.",
+      "locationId": "יש לבחור מיקום.",
+      "date": "יש להזין תאריך תקין.",
+      "beforePurchase": "האחריות אינה יכולה להסתיים לפני תאריך הרכישה."
+    },
+    "category": {
+      "tools": "כלים",
+      "electronics": "אלקטרוניקה",
+      "appliances": "מכשירי חשמל",
+      "garden": "גינה",
+      "home": "בית",
+      "furniture": "ריהוט",
+      "sports": "ספורט",
+      "automotive": "רכב",
+      "other": "אחר"
+    },
+    "condition": {
+      "new": "חדש",
+      "good": "טוב",
+      "worn": "שחוק",
+      "broken": "שבור"
+    },
+    "warranty": {
+      "none": "ללא אחריות",
+      "active": "בתוקף",
+      "expiring_soon": "פוקעת בקרוב",
+      "expired": "פגה"
+    },
+    "trashPage": {
+      "title": "סל מחזור",
+      "empty": "סל המחזור ריק.",
+      "daysLeft": "ימים שנותרו: {{n}}",
+      "info": "פריטים בסל המחזור נמחקים לצמיתות אחרי 30 יום."
+    }
   }
 }
