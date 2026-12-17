@@ -26,11 +26,6 @@ function load(key: string): SyncState | null {
 }
 const save = (key: string, s: SyncState) => { try { localStorage.setItem(key, JSON.stringify(s)); } catch { /* storage full or blocked */ } };
 
-/** True when this device has synced both collections of the household before. */
-export function hasSynced(uid: string, hid: string): boolean {
-  return COLLECTIONS.every((c) => load(keyOf(uid, hid, c)) !== null);
-}
-
 /** Counters for tests, exposed as `window.__shelvxSync` only when emulators are enabled. */
 const stats = { fullSyncs: 0, serverDocs: 0 };
 if (import.meta.env.VITE_USE_EMULATORS === "true") (window as unknown as { __shelvxSync: typeof stats }).__shelvxSync = stats;
@@ -52,6 +47,7 @@ function syncCollection(
   const key = keyOf(uid, hid, name);
   let stopServer: Unsubscribe = () => {};
   let stopped = false;
+  let verifyAgain = false; // the last count check could not reach the server
   const fail = (e: Error) => { if (!stopped) onError(e); };
 
   /** Runs one server listener. `full` ends once the server answered, then hands over to a delta listener. */
@@ -80,19 +76,35 @@ function syncCollection(
       const cached = await getDocsFromCache(ref);
       if (cached.docs.some((d) => d.metadata.hasPendingWrites)) return; // local creates make the counts differ legitimately
       const server = (await getCountFromServer(ref)).data().count;
+      verifyAgain = false;
       if (stopped || server === cached.size) return;
       stopServer();
       listen({ mode: "full" }, false);
-    } catch { /* offline or transient: try again at the next start */ }
+    } catch { verifyAgain = true; } // offline or transient: retried when the connection returns
   }
+  const retry = () => { if (verifyAgain && !stopped) void verify(); };
+  window.addEventListener("online", retry);
 
-  listen(chooseSync(load(key), Date.now()), true);
-  return () => { stopped = true; stopServer(); };
+  /**
+   * A surviving cursor is only trusted while the cache still holds documents. If the cache is empty the cursor is
+   * dropped, so the full listener runs and the UI waits for it instead of showing an empty inventory.
+   */
+  void (async () => {
+    let trusted = load(key) !== null;
+    if (trusted) {
+      try { if ((await getDocsFromCache(ref)).empty) { localStorage.removeItem(key); trusted = false; } } catch { trusted = false; }
+    }
+    if (stopped) return;
+    if (trusted) onSynced(); // the cache is usable right away; the delta listener only tops it up
+    listen(chooseSync(load(key), Date.now()), trusted);
+  })();
+  return () => { stopped = true; stopServer(); window.removeEventListener("online", retry); };
 }
 
 /**
  * Starts syncing items and locations of a household into the device cache.
- * `onSynced` runs once per collection when the server has answered for the first time.
+ * `onSynced` runs per collection once the cache can be trusted: at once when a cursor and cached documents
+ * exist, otherwise when the server has answered for the first time.
  * Returns a function that stops everything.
  */
 export function startSync(uid: string, householdId: string, onError: (e: Error) => void, onSynced: (c: CollectionName) => void = () => {}): () => void {

@@ -48,8 +48,11 @@ export async function signIn(page: Page, email: string, password = PASSWORD): Pr
 /** Opens settings and signs out. */
 export async function signOutViaSettings(page: Page, info: TestInfo): Promise<void> {
   await page.goto("/settings");
+  await page.evaluate(() => { (window as unknown as { __beforeSignOut: boolean }).__beforeSignOut = true; });
   await page.getByRole("button", { name: pick(info, "התנתקות", "Sign out") }).click();
   await expect(page.locator("#si-email")).toBeVisible();
+  // Sign-out wipes the device and then reloads the page; wait for that reload so a following navigation is not aborted by it.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __beforeSignOut?: boolean }).__beforeSignOut).catch(() => undefined)).toBeUndefined();
 }
 
 const readJson = (name: string): unknown => JSON.parse(readFileSync(new URL(`../app/src/i18n/${name}.json`, import.meta.url), "utf8"));

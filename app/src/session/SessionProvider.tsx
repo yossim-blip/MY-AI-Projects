@@ -22,6 +22,7 @@ const Ctx = createContext<SessionApi | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session>({ status: "loading" });
   const userRef = useRef<User | null>(null);
+  const signingOut = useRef(false); // this tab runs the sign-out itself and reloads when its wipe is done
 
   const setup = useCallback(async (user: User, isRetry = false) => {
     setSession({ status: "loading" });
@@ -46,7 +47,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => onAuthStateChanged(auth, (user) => {
+    const hadUser = userRef.current !== null;
     userRef.current = user;
+    // Signing out in another tab wipes the shared device cache, which terminates this tab's Firestore client; reload to start clean.
+    if (!user && hadUser && !signingOut.current) { window.location.reload(); return; }
     if (!user) setSession({ status: "signed_out" });
     else void setup(user);
   }), [setup]);
@@ -72,6 +76,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     },
     signOut: async (options) => {
       if (!options?.discardPending && session.status === "ready" && await hasPendingChanges(session.profile.activeHouseholdId)) return "has_pending";
+      signingOut.current = true;
       await fbSignOut(auth);
       await wipeLocalData();
       window.location.reload();

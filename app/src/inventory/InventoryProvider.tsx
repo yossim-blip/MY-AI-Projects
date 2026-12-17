@@ -3,7 +3,7 @@ import { collection, onSnapshot, type QueryDocumentSnapshot, type Timestamp } fr
 import { buildTree, todayIn, type ItemDoc, type LocationDoc, type LocationTree } from "@shelvx/shared";
 import { db } from "../firebase";
 import { useSession } from "../session/SessionProvider";
-import { hasSynced, startSync } from "./sync";
+import { startSync } from "./sync";
 import type { WriteContext } from "./inventoryApi";
 
 /** A document plus its id and whether a local write is still waiting for the server. */
@@ -47,7 +47,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!uid || !hid) return;
-    setAllItems(null); setLocations(null); setSynced(hasSynced(uid, hid));
+    setAllItems(null); setLocations(null); setSynced(false);
     const opts = { source: "cache", includeMetadataChanges: true } as const;
     const onErr = (e: Error) => setWriteError(e.message);
     const stopItems = onSnapshot(collection(db, `households/${hid}/items`), opts, (s) => setAllItems(rows<ItemDoc<Timestamp>>(s.docs)), onErr);

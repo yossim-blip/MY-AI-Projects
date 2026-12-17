@@ -59,8 +59,16 @@ test("a cleared device cache is rebuilt even though the sync cursor survives", a
   });
   expect(removed).toBeGreaterThan(0);
   expect(await blank.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("shelvx.sync.")).length)).toBe(2);
+  // The empty-state heading must never flash while the cache is being rebuilt.
+  await blank.addInitScript(() => {
+    (window as unknown as { __sawEmpty: boolean }).__sawEmpty = false;
+    new MutationObserver(() => {
+      if (document.querySelector(".empty")) (window as unknown as { __sawEmpty: boolean }).__sawEmpty = true;
+    }).observe(document, { childList: true, subtree: true });
+  });
   await blank.goto("/items");
   await expect(rows(blank)).toHaveCount(50);
-  expect((await stats(blank)).fullSyncs).toBe(1);
+  expect(await blank.evaluate(() => (window as unknown as { __sawEmpty: boolean }).__sawEmpty)).toBe(false);
+  expect((await stats(blank)).fullSyncs).toBe(2); // items and locations, each rebuilt once
   await ctx.close();
 });
