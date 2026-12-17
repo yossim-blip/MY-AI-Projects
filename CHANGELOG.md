@@ -6,3 +6,4 @@
 - Task 3: Firestore security rules (default deny, household membership) with emulator tests; `npm run test:rules`.
 - Task 4: `bootstrapUser` callable (allowlist check, personal household, idempotent) with emulator tests; `npm run test:functions`.
 - Task 5: sign-in, sign-up (double-submit guard), Google, password reset, not-invited and setup-retry screens, session gate.
+- Task 6: responsive app shell (bottom nav on phone, inline-start nav from 768px), routes, verification banner.

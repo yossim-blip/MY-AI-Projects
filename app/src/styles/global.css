@@ -25,3 +25,4 @@ a { color: var(--color-primary); }
 .row { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .muted { color: var(--color-muted); }
 .center { display: grid; place-items: center; min-block-size: 50vh; }
+.empty { padding: var(--space-4) var(--space-3); border: 1px dashed var(--color-border); border-radius: var(--radius); text-align: center; background: var(--color-surface); }

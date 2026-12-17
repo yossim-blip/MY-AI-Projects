@@ -1,7 +1,14 @@
-import { useTranslation } from "react-i18next";
+import { BrowserRouter } from "react-router-dom";
+import { SessionProvider } from "./session/SessionProvider";
+import { AppRoutes } from "./routes";
 
-/** Root component (placeholder until the session gate and shell arrive). */
+/** Root component: router, session provider and routes. */
 export function App() {
-  const { t } = useTranslation();
-  return <main><h1>{t("app.name")}</h1></main>;
+  return (
+    <BrowserRouter>
+      <SessionProvider>
+        <AppRoutes />
+      </SessionProvider>
+    </BrowserRouter>
+  );
 }

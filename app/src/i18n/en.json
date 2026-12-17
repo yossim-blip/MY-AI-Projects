@@ -1,14 +1,43 @@
 {
-  "app": { "name": "ShelvX", "loading": "Loading…" },
+  "app": {
+    "name": "ShelvX",
+    "loading": "Loading…"
+  },
   "auth": {
-    "signIn": { "title": "Sign in", "submit": "Sign in", "noAccount": "No account yet?", "forgot": "Forgot your password?" },
-    "signUp": { "title": "Create account", "submit": "Create account", "haveAccount": "Already have an account?", "note": "ShelvX is invite-only during the beta." },
-    "reset": { "title": "Reset password", "submit": "Send reset link", "sent": "If an account exists for this email, we sent a link to reset the password.", "back": "Back to sign in" },
+    "signIn": {
+      "title": "Sign in",
+      "submit": "Sign in",
+      "noAccount": "No account yet?",
+      "forgot": "Forgot your password?"
+    },
+    "signUp": {
+      "title": "Create account",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "note": "ShelvX is invite-only during the beta."
+    },
+    "reset": {
+      "title": "Reset password",
+      "submit": "Send reset link",
+      "sent": "If an account exists for this email, we sent a link to reset the password.",
+      "back": "Back to sign in"
+    },
     "google": "Continue with Google",
     "or": "or",
-    "field": { "name": "Name", "email": "Email", "password": "Password" },
-    "notInvited": { "title": "You are not on the beta list yet", "body": "{{email}} has not been invited to ShelvX yet. Ask for an invitation, then sign in again." },
-    "setupError": { "title": "We could not finish setting up your account", "body": "Check your connection and try again.", "retry": "Try again" },
+    "field": {
+      "name": "Name",
+      "email": "Email",
+      "password": "Password"
+    },
+    "notInvited": {
+      "title": "You are not on the beta list yet",
+      "body": "{{email}} has not been invited to ShelvX yet. Ask for an invitation, then sign in again."
+    },
+    "setupError": {
+      "title": "We could not finish setting up your account",
+      "body": "Check your connection and try again.",
+      "retry": "Try again"
+    },
     "signOut": "Sign out",
     "error": {
       "invalidCredentials": "The email or password is incorrect.",
@@ -18,6 +47,34 @@
       "network": "No connection. Check your network and try again.",
       "tooMany": "Too many attempts. Wait a moment and try again.",
       "generic": "Something went wrong. Please try again."
+    }
+  },
+  "nav": {
+    "label": "Main navigation",
+    "items": "Items",
+    "locations": "Locations",
+    "warranty": "Warranty",
+    "settings": "Settings"
+  },
+  "shell": {
+    "verify": {
+      "banner": "Please verify your email address. We sent you a link.",
+      "resend": "Resend verification email",
+      "sent": "Verification email sent."
+    }
+  },
+  "empty": {
+    "items": {
+      "title": "No items yet",
+      "body": "Items you add will appear here."
+    },
+    "locations": {
+      "title": "No locations yet",
+      "body": "Rooms, shelves and boxes will appear here."
+    },
+    "warranty": {
+      "title": "No warranties tracked",
+      "body": "Items with a warranty expiry date will appear here."
     }
   }
 }
