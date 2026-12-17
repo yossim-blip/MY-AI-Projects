@@ -31,3 +31,4 @@
 - Task 2: shared file logic: limits, content detection from the first bytes, safe file names (no folders or hidden direction characters, real extension), storage paths, size fitting.
 - Task 3: files are checked by their own bytes and images are shrunk on the device (photo 1600 px, document 2400 px, JPEG, upright, no metadata); PDFs pass through unchanged.
 - Task 4: Cloud Storage client (emulator on 9199, short retry times), upload with progress and instant cancel when offline, photo/document attach and remove with cleanup of orphaned files, blob reads typed from the FileRef (never `getDownloadURL`), device photo cache (200 newest) wiped at sign-out.
+- Task 5: the purge deletes an item's whole file folder before its document (a failed item stays for the next run and is counted, others continue); the scheduled job gets a 9-minute limit.
