@@ -24,7 +24,7 @@ export type PreviewInviteResult =
 /** Result of `acceptInvite`. */
 export type AcceptInviteResult =
   | { status: "joined" | "already_member"; householdId: string }
-  | { status: InviteProblem | "verify_email" };
+  | { status: InviteProblem | "verify_email" | "paused" };
 /** Result of `leaveHousehold`: an owner must hand over first, and a sole owner cannot leave. */
 export type LeaveResult = { status: "left" | "must_transfer" | "sole_owner" };
 /** Result of `transferOwnership`. */

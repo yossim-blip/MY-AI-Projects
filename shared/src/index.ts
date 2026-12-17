@@ -8,3 +8,4 @@ export * from "./search";
 export * from "./files";
 export * from "./sharing";
 export * from "./alerts";
+export * from "./admin";

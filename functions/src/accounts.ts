@@ -8,7 +8,7 @@ const HOUSEHOLD_NAMES: Record<Locale, string> = { he: "הבית שלי", en: "My
 
 /** Minimal shape of a callable request (compatible with firebase-functions' CallableRequest). */
 export interface CallRequest {
-  auth?: { uid: string; token: { email?: string; email_verified?: boolean } } | undefined;
+  auth?: { uid: string; token: { email?: string; email_verified?: boolean; admin?: unknown; auth_time?: number; firebase?: { sign_in_provider?: string } } } | undefined;
   data: unknown;
 }
 /** The caller of a setup or an invitation. */

@@ -1,5 +1,5 @@
 /** Member management: remove, leave and hand over ownership. Each runs in one transaction. */
-import { getFirestore, type Firestore, type Transaction } from "firebase-admin/firestore";
+import { FieldValue, getFirestore, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import type { LeaveResult, Locale, TransferResult } from "@shelvx/shared";
 import { createHousehold, requireId, requireUid, type CallRequest } from "./accounts";
@@ -9,7 +9,7 @@ import { requireOwner, waitingInvites } from "./invites";
  * Removes a membership. If the household was the person's active one, another of their households becomes active,
  * the one joined first; with none left they get a new empty one. All reads come before the writes.
  */
-async function dropMember(db: Firestore, tx: Transaction, hid: string, uid: string): Promise<void> {
+export async function dropMember(db: Firestore, tx: Transaction, hid: string, uid: string): Promise<void> {
   const memberRef = db.doc(`households/${hid}/members/${uid}`);
   const userRef = db.doc(`users/${uid}`);
   const [member, profile, all] = await Promise.all([
@@ -62,6 +62,12 @@ export async function transfer(db: Firestore, caller: string, hid: string, uid: 
     const next = await tx.get(home.collection("members").doc(uid));
     if (!next.exists) return { status: "not_member" };
     const invites = await waitingInvites(db, tx, hid);
+    const deletion = await tx.get(db.doc(`deletionRequests/household_${hid}`));
+    if (deletion.get("status") === "approved") throw new HttpsError("failed-precondition", "The household is being deleted.");
+    if (deletion.get("status") === "pending") { // the former owner's wish does not bind the new one
+      tx.update(deletion.ref, { status: "cancelled", decidedBy: caller, decidedAt: FieldValue.serverTimestamp() });
+      tx.update(home, { deletionRequestedAt: FieldValue.delete() });
+    }
     tx.update(home, { ownerUid: uid });
     tx.update(next.ref, { role: "owner" });
     tx.update(home.collection("members").doc(caller), { role: "member" });

@@ -12,6 +12,8 @@ import {
 import {
   addMember, allowlistId, createHousehold, createProfile, parseSetup, requireCaller, requireId, requireUid, type CallRequest, type Caller,
 } from "./accounts";
+import { parkedRef } from "./access";
+import { isSaving } from "./savings";
 
 const DAY_MS = 86_400_000;
 /** Expired invitations are kept this long, so an old link still says "expired" rather than "invalid". */
@@ -20,10 +22,11 @@ const KEEP_EXPIRED_DAYS = 30;
 const hashOf = (token: string) => createHash("sha256").update(token).digest("hex");
 const unused = (db: Firestore, hid: string) => db.collection("invites").where("householdId", "==", hid).where("usedAt", "==", null);
 
-/** Throws `permission-denied` unless `uid` owns the household right now (read inside the transaction). */
+/** Throws `permission-denied` unless `uid` owns the household right now and their access is open (read inside the transaction). */
 export async function requireOwner(db: Firestore, tx: Transaction, uid: string, hid: string): Promise<void> {
   const home = await tx.get(db.doc(`households/${hid}`));
-  if (!home.exists || home.get("ownerUid") !== uid) throw new HttpsError("permission-denied", "Only the owner can do this.");
+  const member = await tx.get(home.ref.collection("members").doc(uid)); // missing while the account is suspended
+  if (!home.exists || home.get("ownerUid") !== uid || !member.exists) throw new HttpsError("permission-denied", "Only the owner can do this.");
 }
 
 /** Invitations that were not used yet (including expired ones), read inside the transaction. */
@@ -110,6 +113,8 @@ export async function accept(db: Firestore, user: Caller, token: unknown, who: B
     if (found.problem) return { status: found.problem };
     if (!user.emailVerified) return { status: "verify_email" };
     const profile = await tx.get(userRef);
+    if ((await tx.get(parkedRef(db, user.uid))).exists) throw new HttpsError("permission-denied", "The account is suspended.");
+    if (!profile.exists && await isSaving(db, tx)) return { status: "paused" };
 
     tx.update(found.invite.ref, { usedAt: FieldValue.serverTimestamp() });
     if (profile.exists) {

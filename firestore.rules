@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// ShelvX Stage 1-5. Default deny; every path below is an explicit exception.
+// ShelvX Stage 1-6. Default deny; every path below is an explicit exception.
 // Clients never create users/households/members or touch allowlist: the
 // `bootstrapUser` function (Admin SDK) does that.
 service cloud.firestore {
@@ -121,7 +121,8 @@ service cloud.firestore {
 
     match /households/{hid} {
       allow get: if isMember(hid);
-      allow update: if signedIn() && resource.data.ownerUid == request.auth.uid
+      // The owner, unless their access is closed (no membership then).
+      allow update: if isMember(hid) && resource.data.ownerUid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'timeZone', 'country'])
         && validName(request.resource.data.name, 80)
         && request.resource.data.timeZone is string
@@ -165,6 +166,9 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt;
       }
     }
+
+    // Savings mode: read only to explain a refused upload.
+    match /config/app { allow get: if signedIn(); }
 
     // Collection group query: a caller may list only their own membership documents.
     match /{path=**}/members/{uid} {

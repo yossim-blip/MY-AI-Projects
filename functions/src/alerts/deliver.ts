@@ -61,7 +61,7 @@ async function sendOne(db: Firestore, deps: AlertDeps, msg: DocumentSnapshot, no
 }
 
 /** A short machine code for the admin: never the provider's message, which may hold an address. */
-const codeOf = (e: unknown): string => {
+export const codeOf = (e: unknown): string => {
   const code = String((e as { code?: unknown })?.code ?? "unknown");
   return /^[\w/-]{1,60}$/.test(code) ? code : "unknown";
 };

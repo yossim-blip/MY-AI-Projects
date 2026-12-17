@@ -2,11 +2,12 @@ import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { onCall } from "firebase-functions/v2/https";
 import type { BootstrapRequest, BootstrapResult } from "@shelvx/shared";
 import { allowlistId, createHousehold, createProfile, parseSetup, requireCaller, type CallRequest, type Caller } from "./accounts";
+import { isSaving } from "./savings";
 
 /**
  * Creates the profile and personal household for an invited user, in one transaction.
  * Idempotent: an existing profile is returned as-is (even if the allowlist entry was removed later).
- * Uninvited users get `not_invited` and nothing is written.
+ * Uninvited users get `not_invited`, and in savings mode invited ones get `paused`; nothing is written.
  */
 export async function bootstrap(db: Firestore, user: Caller, req: BootstrapRequest): Promise<BootstrapResult> {
   const userRef = db.doc(`users/${user.uid}`);
@@ -20,6 +21,7 @@ export async function bootstrap(db: Firestore, user: Caller, req: BootstrapReque
     // Checked before the allowlist so unverified callers learn nothing about who is invited.
     if (!user.emailVerified) return { status: "verify_email" };
     if (!(await tx.get(inviteRef)).exists) return { status: "not_invited" };
+    if (await isSaving(db, tx)) return { status: "paused" };
 
     const activeHouseholdId = createHousehold(db, tx, user.uid, req);
     createProfile(db, tx, user.uid, req, activeHouseholdId);

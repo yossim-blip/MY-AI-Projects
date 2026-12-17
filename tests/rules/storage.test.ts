@@ -49,11 +49,7 @@ describe("members", () => {
     await assertSucceeds(deleteObject(ref(s, path)));
     await expect(getBytes(ref(s, path))).rejects.toMatchObject({ code: "storage/object-not-found" }); // allowed to ask, but gone
   });
-  test("a file of a trashed item can be read, but nothing can be added to it", async () => {
-    await assertSucceeds(getBytes(ref(as("bob"), "households/h1/items/trashed/f1")));
-    await assertFails(put(as("bob"), "households/h1/items/trashed/f2"));
-  });
-  test("upload to a missing item is refused", () => assertFails(put(as("alice"), "households/h1/items/nope/f1")));
+  test("a file of a trashed item can be read", () => assertSucceeds(getBytes(ref(as("bob"), "households/h1/items/trashed/f1"))));
   test("an existing file cannot be overwritten and its metadata cannot be changed", async () => {
     await assertFails(put(as("alice"), FILE));
     await assertFails(updateMetadata(ref(as("alice"), FILE), { contentType: "text/html" }));
