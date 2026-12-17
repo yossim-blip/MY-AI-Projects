@@ -47,7 +47,10 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'timeZone', 'country'])
         && validText(request.resource.data.name, 80)
         && request.resource.data.timeZone is string
-        && (request.resource.data.country == null || request.resource.data.country is string);
+        && request.resource.data.timeZone.size() <= 64
+        && request.resource.data.timeZone.matches('^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$')
+        && (request.resource.data.country == null
+            || (request.resource.data.country is string && request.resource.data.country.matches('^[A-Z]{2}$')));
 
       match /members/{uid} {
         allow read: if isMember(hid);

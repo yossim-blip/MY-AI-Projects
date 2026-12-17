@@ -109,3 +109,20 @@ describe("denied", () => {
     await assertFails(setDoc(doc(as("alice"), "allowlist/y"), { email: "a@b.c" }));
   });
 });
+
+describe("household settings validation", () => {
+  const rename = (data: Record<string, unknown>) => updateDoc(doc(as("alice"), "households/h1"), data);
+  test("valid time zone and country are accepted", async () => {
+    await assertSucceeds(rename({ timeZone: "Asia/Jerusalem" }));
+    await assertSucceeds(rename({ timeZone: "UTC", country: "IL" }));
+    await assertSucceeds(rename({ country: null }));
+  });
+  test("invalid time zone or country is refused", async () => {
+    await assertFails(rename({ timeZone: "" }));
+    await assertFails(rename({ timeZone: "Mars Base!" }));
+    await assertFails(rename({ timeZone: "A".repeat(1000) }));
+    await assertFails(rename({ timeZone: 5 }));
+    await assertFails(rename({ country: "Israel" }));
+    await assertFails(rename({ country: "il" }));
+  });
+});

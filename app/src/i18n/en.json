@@ -51,6 +51,11 @@
       "network": "No connection. Check your network and try again.",
       "tooMany": "Too many attempts. Wait a moment and try again.",
       "generic": "Something went wrong. Please try again."
+    },
+    "verify": {
+      "title": "Verify your email",
+      "body": "We sent a verification link to {{email}}. Open it, then come back and continue.",
+      "continue": "I verified, continue"
     }
   },
   "nav": {

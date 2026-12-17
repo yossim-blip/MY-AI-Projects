@@ -9,6 +9,7 @@ export type Profile = UserProfile<Timestamp>;
 export type HouseholdDoc = Household<Timestamp>;
 export type SetupOutcome =
   | { status: "not_invited" }
+  | { status: "verify_email" }
   | { status: "ready"; profile: Profile; household: HouseholdDoc };
 
 let pendingDisplayName: string | null = null;
@@ -24,25 +25,41 @@ function displayNameFor(user: User): string {
   return (name || (user.email ?? "").split("@")[0] || "User").slice(0, 80);
 }
 
+/** Loads profile and household; null when the profile does not exist yet. */
+async function loadReady(uid: string): Promise<{ profile: Profile; household: HouseholdDoc } | null> {
+  const profile = await getDoc(doc(db, "users", uid));
+  if (!profile.exists()) return null;
+  const p = profile.data() as Profile;
+  const household = await getDoc(doc(db, "households", p.activeHouseholdId));
+  if (!household.exists()) throw new Error("household missing");
+  return { profile: p, household: household.data() as HouseholdDoc };
+}
+
+/** Re-reads the account and forces a fresh ID token (picks up a newly verified email). */
+export async function refreshAuth(user: User): Promise<void> {
+  await user.reload();
+  await user.getIdToken(true);
+}
+
 /**
- * Runs server-side setup (allowlist check, profile and household creation; idempotent)
- * and loads the resulting profile and household. Throws on network/server failure.
+ * Loads the user's profile and household. Only a user with no profile yet calls the server-side
+ * setup (allowlist check, profile and household creation; idempotent), so returning users
+ * are never blocked by a function outage. Throws on network/server failure.
  */
 export async function runSetup(user: User): Promise<SetupOutcome> {
+  const existing = await loadReady(user.uid);
+  if (existing) return { status: "ready", ...existing };
   const call = httpsCallable<BootstrapRequest, BootstrapResult>(functions, "bootstrapUser");
   const { data } = await call({
     displayName: displayNameFor(user),
     locale: getLocale(),
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
-  if (data.status === "not_invited") return { status: "not_invited" };
-  const [profile, household] = await Promise.all([
-    getDoc(doc(db, "users", user.uid)),
-    getDoc(doc(db, "households", data.activeHouseholdId)),
-  ]);
-  if (!profile.exists() || !household.exists()) throw new Error("setup incomplete");
+  if (data.status !== "ready") return { status: data.status };
+  const created = await loadReady(user.uid);
+  if (!created) throw new Error("setup incomplete");
   pendingDisplayName = null;
-  return { status: "ready", profile: profile.data() as Profile, household: household.data() as HouseholdDoc };
+  return { status: "ready", ...created };
 }
 
 /** Live-updates profile and household after setup. Returns the unsubscribe function. */

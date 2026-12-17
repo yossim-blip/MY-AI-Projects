@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { householdCountOwnedBy, createAuthUser, invite, uidOf, uniqueEmail, userDocExists } from "./seed";
-import { PASSWORD, homeName, pick, signIn, signOutViaSettings, signUp } from "./helpers";
+import { PASSWORD, homeName, pick, signIn, signOutViaSettings, signUp, signUpUnverified } from "./helpers";
 
 test("invited user signs up and lands on /items with the personal household", async ({ page }, info) => {
   const email = uniqueEmail("signup");
@@ -22,6 +22,14 @@ test("reload, sign out and sign in again keeps one household", async ({ page }, 
   await expect(page.getByRole("banner")).toContainText(homeName(info));
   const uid = await uidOf(email);
   expect(await householdCountOwnedBy(uid!)).toBe(1);
+});
+
+test("invited but unverified user must verify first and gets no profile", async ({ page }, info) => {
+  const email = uniqueEmail("unverified");
+  await invite(email);
+  await signUpUnverified(page, "Dana", email);
+  await expect(page.getByRole("heading", { name: pick(info, "אימות כתובת אימייל", "Verify your email") })).toBeVisible();
+  expect(await userDocExists((await uidOf(email))!)).toBe(false);
 });
 
 test("uninvited user sees the not-invited page and gets no profile", async ({ page }, info) => {

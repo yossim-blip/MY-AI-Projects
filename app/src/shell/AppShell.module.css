@@ -35,6 +35,6 @@
     border-block-start: 0; border-inline-end: 1px solid var(--color-border); padding-block: var(--space-3);
   }
   .link { flex: 0 0 auto; justify-content: flex-start; padding-inline: var(--space-3); font-size: 1rem; }
-  .active { box-shadow: inset 3px 0 0 var(--color-primary); }
+  .active { box-shadow: none; border-inline-start: 3px solid var(--color-primary); }
   .main { padding: var(--space-4); max-inline-size: 960px; }
 }

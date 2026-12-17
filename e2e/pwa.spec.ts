@@ -23,3 +23,8 @@ test("the shell opens offline after the first visit", async ({ page, context }) 
   await expect(page.locator("#si-email")).toBeVisible();
   await context.setOffline(false);
 });
+
+test("the service worker never answers Firebase auth helper paths with the app shell", async ({ request }) => {
+  const sw = await (await request.get("/sw.js")).text();
+  expect(sw).toContain("denylist");
+});

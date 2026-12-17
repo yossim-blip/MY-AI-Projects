@@ -27,6 +27,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,png,svg,webmanifest}"],
         navigateFallback: "/index.html",
+        // Firebase Auth helper pages (/__/auth/handler, /__/auth/action) must reach the network.
+        navigateFallbackDenylist: [/^\/__\//],
       },
     }),
   ],

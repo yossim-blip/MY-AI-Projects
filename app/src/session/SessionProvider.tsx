@@ -2,11 +2,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { onAuthStateChanged, signOut as fbSignOut, type User } from "firebase/auth";
 import { auth } from "../firebase";
 import { setLocale } from "../i18n";
-import { runSetup, watchReady, type HouseholdDoc, type Profile } from "./bootstrapClient";
+import { refreshAuth, runSetup, watchReady, type HouseholdDoc, type Profile } from "./bootstrapClient";
 
 export type Session =
   | { status: "loading" } | { status: "signed_out" }
-  | { status: "not_invited"; email: string } | { status: "setup_error" }
+  | { status: "not_invited"; email: string } | { status: "verify_email"; email: string } | { status: "setup_error" }
   | { status: "ready"; uid: string; email: string; emailVerified: boolean; profile: Profile; household: HouseholdDoc };
 
 interface SessionApi { session: Session; retrySetup(): Promise<void>; signOut(): Promise<void> }
@@ -22,8 +22,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       const out = await runSetup(user);
       if (userRef.current?.uid !== user.uid) return; // signed out or switched meanwhile
-      if (out.status === "not_invited") {
-        setSession({ status: "not_invited", email: user.email ?? "" });
+      if (out.status !== "ready") {
+        setSession({ status: out.status, email: user.email ?? "" });
         return;
       }
       await setLocale(out.profile.locale);
@@ -55,7 +55,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo<SessionApi>(() => ({
     session,
-    retrySetup: async () => { if (userRef.current) await setup(userRef.current); },
+    retrySetup: async () => {
+      const user = userRef.current;
+      if (!user) return;
+      try { await refreshAuth(user); } catch { /* offline: setup below reports the failure */ }
+      await setup(user);
+    },
     signOut: () => fbSignOut(auth),
   }), [session, setup]);
 

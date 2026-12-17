@@ -1,4 +1,5 @@
 import { expect, type Page, type TestInfo } from "@playwright/test";
+import { verifyEmail } from "./seed";
 
 export type Lang = "he" | "en";
 /** Language of the browser for the current project. */
@@ -8,13 +9,20 @@ export const pick = (info: TestInfo, he: string, en: string) => (langOf(info) ==
 export const homeName = (info: TestInfo) => pick(info, "הבית שלי", "My home");
 export const PASSWORD = "correct-horse-1";
 
-/** Signs up through the UI and waits for the app to land on /items. */
-export async function signUp(page: Page, name: string, email: string): Promise<void> {
+/** Signs up through the UI and stops on the verify-email page. */
+export async function signUpUnverified(page: Page, name: string, email: string): Promise<void> {
   await page.goto("/sign-up");
   await page.locator("#su-name").fill(name);
   await page.locator("#su-email").fill(email);
   await page.locator("#su-pw").fill(PASSWORD);
   await page.locator("form button[type=submit]").click();
+}
+
+/** Signs up, verifies the email as the emailed link would, and continues. */
+export async function signUp(page: Page, name: string, email: string): Promise<void> {
+  await signUpUnverified(page, name, email);
+  await verifyEmail(email);
+  await page.getByRole("button", { name: /I verified, continue|אימתתי, המשך/ }).click();
 }
 
 /** Signs in through the UI. */

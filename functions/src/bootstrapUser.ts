@@ -28,7 +28,7 @@ function safeTimeZone(tz: string): string {
  */
 export async function bootstrap(
   db: Firestore,
-  user: { uid: string; email: string },
+  user: { uid: string; email: string; emailVerified: boolean },
   req: BootstrapRequest,
 ): Promise<BootstrapResult> {
   const userRef = db.doc(`users/${user.uid}`);
@@ -38,6 +38,9 @@ export async function bootstrap(
     if (existing.exists) {
       return { status: "ready", activeHouseholdId: existing.get("activeHouseholdId") as string };
     }
+    // An unverified address must not claim an allowlist entry (anyone can type someone else's email).
+    // Checked before the allowlist so unverified callers learn nothing about who is invited.
+    if (!user.emailVerified) return { status: "verify_email" };
     if (!(await tx.get(inviteRef)).exists) return { status: "not_invited" };
 
     const homeRef = db.collection("households").doc();
@@ -59,7 +62,7 @@ export async function bootstrap(
 
 /** Minimal shape of a callable request (compatible with firebase-functions' CallableRequest). */
 export interface CallRequest {
-  auth?: { uid: string; token: { email?: string } } | undefined;
+  auth?: { uid: string; token: { email?: string; email_verified?: boolean } } | undefined;
   data: unknown;
 }
 
@@ -76,7 +79,7 @@ export async function handleBootstrapCall(db: Firestore, request: CallRequest): 
   }
   if (!isLocale(data.locale)) throw new HttpsError("invalid-argument", "Unsupported locale.");
   const timeZone = typeof data.timeZone === "string" ? data.timeZone : "UTC";
-  return bootstrap(db, { uid: auth.uid, email }, { displayName, locale: data.locale, timeZone });
+  return bootstrap(db, { uid: auth.uid, email, emailVerified: auth.token.email_verified === true }, { displayName, locale: data.locale, timeZone });
 }
 
 /** Callable `bootstrapUser` (us-east1): sets up an invited user's profile and household. */

@@ -19,4 +19,5 @@ export type BootstrapRequest = { displayName: string; locale: Locale; timeZone: 
 /** Output of the `bootstrapUser` callable. */
 export type BootstrapResult =
   | { status: "ready"; activeHouseholdId: string }
-  | { status: "not_invited" };
+  | { status: "not_invited" }
+  | { status: "verify_email" };

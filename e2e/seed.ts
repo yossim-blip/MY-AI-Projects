@@ -30,6 +30,12 @@ export async function createAuthUser(email: string, password: string): Promise<s
   return (await admin().auth.createUser({ email, password, emailVerified: true })).uid;
 }
 
+/** Marks an account's email as verified (what clicking the emailed link does). */
+export async function verifyEmail(email: string): Promise<void> {
+  const { auth } = admin();
+  await auth.updateUser((await auth.getUserByEmail(email)).uid, { emailVerified: true });
+}
+
 /** Uid for an email, or null. */
 export async function uidOf(email: string): Promise<string | null> {
   try { return (await admin().auth.getUserByEmail(email)).uid; } catch { return null; }

@@ -11,7 +11,7 @@ vi.mock("firebase/auth", () => ({
   signOut: authState.signOut,
 }));
 const setup = vi.hoisted(() => ({ runSetup: vi.fn() }));
-vi.mock("./bootstrapClient", () => ({ runSetup: setup.runSetup, watchReady: () => () => {} }));
+vi.mock("./bootstrapClient", () => ({ runSetup: setup.runSetup, refreshAuth: async () => {}, watchReady: () => () => {} }));
 
 import { initI18n } from "../i18n";
 import { SignInPage } from "../auth/SignInPage";
@@ -56,6 +56,15 @@ test("not invited shows the email and a sign-out button", async () => {
   expect(await screen.findByText(/dana@example\.com/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
   expect(authState.signOut).toHaveBeenCalledTimes(1);
+});
+
+test("unverified email shows the verify page; continue re-runs setup", async () => {
+  setup.runSetup.mockResolvedValueOnce({ status: "verify_email" }).mockResolvedValueOnce(readyOutcome);
+  renderGate();
+  authState.cb!(user);
+  expect(await screen.findByRole("heading", { name: "Verify your email" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "I verified, continue" }));
+  expect(await screen.findByText("app content")).toBeInTheDocument();
 });
 
 test("setup failure shows retry; retry that succeeds shows the children", async () => {

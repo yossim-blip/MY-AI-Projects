@@ -45,7 +45,9 @@ Never disable certificate verification.
 
 1. `npm run dev` and wait for "All emulators ready".
 2. In a second terminal: `npm run invite -- you@example.com`.
-3. Open http://localhost:5173, create an account with that email. An email that is not invited sees the
+3. Open http://localhost:5173 and create an account with that email. The app asks you to verify the email
+   first (an unverified address cannot claim an invitation). The emulator prints the verification link in the
+   `npm run dev` terminal; open it, then press "I verified, continue". An email that is not invited sees the
    "not on the beta list" page and no data is created.
 
 ## Layout
