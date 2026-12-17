@@ -6,10 +6,12 @@ import { auth } from "../firebase";
 import { setPendingDisplayName } from "../session/bootstrapClient";
 import { authErrorKey, errorCode } from "./authErrors";
 import { GoogleButton } from "./GoogleButton";
+import { usePendingInvite } from "../households/pendingInvite";
 
 /** Account creation form. Sends a verification email; server setup runs once the account exists. */
 export function SignUpPage() {
   const { t } = useTranslation();
+  const invited = usePendingInvite() !== null;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -37,7 +39,9 @@ export function SignUpPage() {
   return (
     <main className="card">
       <h1>{t("auth.signUp.title")}</h1>
-      <p className="muted">{t("auth.signUp.note")}</p>
+      {invited
+        ? <p role="status" className="panel">{t("sharing.invite.notice")}</p>
+        : <p className="muted">{t("auth.signUp.note")}</p>}
       <form onSubmit={submit} className="stack">
         <div><label htmlFor="su-name">{t("auth.field.name")}</label>
           <input id="su-name" autoComplete="name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></div>

@@ -7,7 +7,6 @@
   grid-area: header; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3);
   padding: var(--space-2) var(--space-3); background: var(--color-surface); border-block-end: 1px solid var(--color-border);
 }
-.household { color: var(--color-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .main { grid-area: main; padding: var(--space-3); min-inline-size: 0; }
 .nav {
   grid-area: nav; position: sticky; inset-block-end: 0; display: flex;

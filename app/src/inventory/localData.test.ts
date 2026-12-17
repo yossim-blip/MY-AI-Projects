@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, test, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ clearPhotos: vi.fn(async () => {}), docs: new Map<string, { exists?: boolean; pending: boolean }>(), colls: new Map<string, boolean[]>() }));
+const m = vi.hoisted(() => ({ clearPhotos: vi.fn(async () => true), docs: new Map<string, { exists?: boolean; pending: boolean }>(), colls: new Map<string, boolean[]>() }));
 vi.mock("../firebase", () => ({ db: {} }));
 vi.mock("../files/photoCache", () => ({ clearPhotoCache: m.clearPhotos }));
 vi.mock("firebase/firestore", () => ({
@@ -16,10 +16,10 @@ vi.mock("firebase/firestore", () => ({
 }));
 
 import { hasPendingChanges, wipeLocalData } from "./localData";
-import { WIPE_FLAG, wipeIfFlagged } from "./bootWipe";
+import { WIPE_FLAG, localHouseholds, wipeIfFlagged } from "./bootWipe";
 
 describe("hasPendingChanges", () => {
-  beforeEach(() => { m.docs.clear(); m.colls.clear(); });
+  beforeEach(() => { m.docs.clear(); m.colls.clear(); localStorage.clear(); });
 
   it("is false when nothing is pending or cached", async () => {
     expect(await hasPendingChanges("h1", "u1")).toBe(false);
@@ -36,11 +36,22 @@ describe("hasPendingChanges", () => {
     m.docs.set("households/h1", { pending: true });
     expect(await hasPendingChanges("h1", "u1")).toBe(true);
   });
+  it("covers every household with data on this device, not only the open one", async () => {
+    localStorage.setItem("shelvx.sync.u1.cabin.items", "{}");
+    m.colls.set("households/cabin/locations", [true]);
+    expect(await hasPendingChanges("h1", "u1")).toBe(true);
+  });
   it("ignores confirmed profile and household documents", async () => {
     m.docs.set("users/u1", { pending: false });
     m.docs.set("households/h1", { pending: false });
     expect(await hasPendingChanges("h1", "u1")).toBe(false);
   });
+});
+
+test("localHouseholds lists this user's households from the sync cursors, once each", () => {
+  localStorage.clear();
+  for (const k of ["u1.h1.items", "u1.h1.locations", "u1.h2.items", "u2.h3.items"]) localStorage.setItem(`shelvx.sync.${k}`, "{}");
+  expect(localHouseholds("u1").sort()).toEqual(["h1", "h2"]);
 });
 
 describe("device photo cache", () => {
@@ -57,6 +68,19 @@ describe("device photo cache", () => {
     localStorage.setItem(WIPE_FLAG, "1");
     await wipeIfFlagged();
     expect(m.clearPhotos).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(WIPE_FLAG)).toBeNull();
+    vi.unstubAllGlobals();
+  });
+  it("that could not be cleared is retried at the next start without deleting the inventory again", async () => {
+    m.clearPhotos.mockResolvedValueOnce(false);
+    await wipeLocalData();
+    expect(localStorage.getItem(WIPE_FLAG)).toBe("photos");
+    const databases = vi.fn(async () => []);
+    vi.stubGlobal("indexedDB", { databases });
+    localStorage.setItem("shelvx.sync.u1.h1.items", "{}");
+    await wipeIfFlagged();
+    expect(databases).not.toHaveBeenCalled();
+    expect(localStorage.getItem("shelvx.sync.u1.h1.items")).not.toBeNull();
     expect(localStorage.getItem(WIPE_FLAG)).toBeNull();
     vi.unstubAllGlobals();
   });

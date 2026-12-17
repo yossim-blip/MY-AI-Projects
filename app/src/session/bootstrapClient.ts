@@ -3,6 +3,7 @@ import { doc, getDoc, getDocFromCache, onSnapshot, type DocumentReference, type 
 import { httpsCallable } from "firebase/functions";
 import type { BootstrapRequest, BootstrapResult, Household, UserProfile } from "@shelvx/shared";
 import { db, functions } from "../firebase";
+import { readInvite } from "../households/pendingInvite";
 import { getLocale } from "../i18n";
 
 export type Profile = UserProfile<Timestamp>;
@@ -10,6 +11,7 @@ export type HouseholdDoc = Household<Timestamp>;
 export type SetupOutcome =
   | { status: "not_invited" }
   | { status: "verify_email" }
+  | { status: "invited" }
   | { status: "ready"; profile: Profile; household: HouseholdDoc };
 
 let pendingDisplayName: string | null = null;
@@ -20,7 +22,7 @@ export function setPendingDisplayName(name: string | null): void {
 }
 
 /** Name to store: sign-up form name, else the Auth display name, else the email prefix. */
-function displayNameFor(user: User): string {
+export function displayNameFor(user: User): string {
   const name = (pendingDisplayName ?? user.displayName ?? "").trim();
   return (name || (user.email ?? "").split("@")[0] || "User").slice(0, 80);
 }
@@ -34,14 +36,26 @@ async function readCachedFirst(ref: DocumentReference): Promise<DocumentSnapshot
   return getDoc(ref);
 }
 
+/** A household this person belongs to, from the device if it was opened here before. Throws when it cannot be read. */
+export async function loadHousehold(householdId: string): Promise<HouseholdDoc> {
+  const household = await readCachedFirst(doc(db, "households", householdId));
+  if (!household.exists()) throw new Error("household missing");
+  return household.data() as HouseholdDoc;
+}
+
 /** Loads profile and household (live listeners refresh them afterwards); null when the profile does not exist yet. */
 async function loadReady(uid: string): Promise<{ profile: Profile; household: HouseholdDoc } | null> {
   const profile = await readCachedFirst(doc(db, "users", uid));
   if (!profile.exists()) return null;
   const p = profile.data() as Profile;
-  const household = await readCachedFirst(doc(db, "households", p.activeHouseholdId));
-  if (!household.exists()) throw new Error("household missing");
-  return { profile: p, household: household.data() as HouseholdDoc };
+  try {
+    return { profile: p, household: await loadHousehold(p.activeHouseholdId) };
+  } catch (e) {
+    // The cached profile may point to a household this person was removed from since: ask the server once.
+    const fresh = (await getDoc(doc(db, "users", uid))).data() as Profile | undefined;
+    if (!fresh || fresh.activeHouseholdId === p.activeHouseholdId) throw e;
+    return { profile: fresh, household: await loadHousehold(fresh.activeHouseholdId) };
+  }
 }
 
 /** Re-reads the account and forces a fresh ID token (picks up a newly verified email). */
@@ -53,11 +67,13 @@ export async function refreshAuth(user: User): Promise<void> {
 /**
  * Loads the user's profile and household. Only a user with no profile yet calls the server-side
  * setup (allowlist check, profile and household creation; idempotent), so returning users
- * are never blocked by a function outage. Throws on network/server failure.
+ * are never blocked by a function outage. A new user with an invitation waiting on this device
+ * sees the invitation first (`invited`): accepting it creates the profile. Throws on network/server failure.
  */
 export async function runSetup(user: User): Promise<SetupOutcome> {
   const existing = await loadReady(user.uid);
   if (existing) return { status: "ready", ...existing };
+  if (readInvite() !== null) return { status: user.emailVerified ? "invited" : "verify_email" };
   const call = httpsCallable<BootstrapRequest, BootstrapResult>(functions, "bootstrapUser");
   const { data } = await call({
     displayName: displayNameFor(user),
@@ -71,12 +87,12 @@ export async function runSetup(user: User): Promise<SetupOutcome> {
   return { status: "ready", ...created };
 }
 
-/** Live-updates profile and household after setup. Returns the unsubscribe function. */
+/** Live-updates profile and household after setup. A household that became unreadable is handled by the profile change. Returns the unsubscribe function. */
 export function watchReady(
   uid: string, householdId: string,
   onProfile: (p: Profile) => void, onHousehold: (h: HouseholdDoc) => void,
 ): () => void {
-  const stopProfile = onSnapshot(doc(db, "users", uid), (s) => s.exists() && onProfile(s.data() as Profile));
-  const stopHome = onSnapshot(doc(db, "households", householdId), (s) => s.exists() && onHousehold(s.data() as HouseholdDoc));
+  const stopProfile = onSnapshot(doc(db, "users", uid), (s) => s.exists() && onProfile(s.data() as Profile), () => {});
+  const stopHome = onSnapshot(doc(db, "households", householdId), (s) => s.exists() && onHousehold(s.data() as HouseholdDoc), () => {});
   return () => { stopProfile(); stopHome(); };
 }

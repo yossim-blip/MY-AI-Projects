@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { User } from "firebase/auth";
 
 const m = vi.hoisted(() => ({ call: vi.fn(), getDoc: vi.fn(), getDocFromCache: vi.fn() }));
@@ -13,6 +13,7 @@ const user = { uid: "dana", email: "dana@example.com", displayName: "Dana" } as 
 const snap = (data: unknown) => ({ exists: () => data !== null, data: () => data });
 
 beforeEach(() => {
+  localStorage.clear();
   m.call.mockReset(); m.getDoc.mockReset();
   m.getDocFromCache.mockReset().mockRejectedValue(new Error("not cached"));
 });
@@ -51,4 +52,27 @@ test("verify_email and not_invited results are passed through", async () => {
   expect((await runSetup(user)).status).toBe("verify_email");
   m.call.mockResolvedValueOnce({ data: { status: "not_invited" } });
   expect((await runSetup(user)).status).toBe("not_invited");
+});
+
+test("a cached profile that points to a household this person left is replaced by the server's profile", async () => {
+  m.getDocFromCache.mockResolvedValueOnce(snap({ activeHouseholdId: "left", locale: "en" })).mockRejectedValue(new Error("not cached"));
+  m.getDoc
+    .mockRejectedValueOnce(new Error("permission-denied"))
+    .mockResolvedValueOnce(snap({ activeHouseholdId: "h2", locale: "en" }))
+    .mockResolvedValueOnce(snap({ name: "Own home" }));
+  expect(await runSetup(user)).toMatchObject({ status: "ready", profile: { activeHouseholdId: "h2" }, household: { name: "Own home" } });
+});
+test("the failure is reported when the server has the same household", async () => {
+  m.getDoc.mockResolvedValueOnce(snap({ activeHouseholdId: "h1", locale: "en" })).mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(snap({ activeHouseholdId: "h1", locale: "en" }));
+  await expect(runSetup(user)).rejects.toThrow("offline");
+});
+
+describe("with an invitation waiting on this device", () => {
+  beforeEach(() => { localStorage.setItem("shelvx.invite", "code"); m.getDoc.mockResolvedValue(snap(null)); });
+  test("a new person sees it before the beta list is checked, once the email is verified", async () => {
+    expect((await runSetup({ ...user, emailVerified: true } as User)).status).toBe("invited");
+    expect((await runSetup({ ...user, emailVerified: false } as User)).status).toBe("verify_email");
+    expect(m.call).not.toHaveBeenCalled();
+  });
 });

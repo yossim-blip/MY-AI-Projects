@@ -85,6 +85,7 @@ export function SettingsPage() {
       </div>
       {saved && <p role="status">{t(saved === "device" ? "settings.savedOffline" : "settings.saved")}</p>}
       {error && <p role="alert">{t(error)}</p>}
+      <p><Link to="/household">{t("sharing.page.link")}</Link></p>
       <p><Link to="/trash">{t("items.trashPage.title")}</Link></p>
       <button type="button" onClick={() => void signOut().then((r) => setWarnSignOut(r === "has_pending"))}>{t("auth.signOut")}</button>
       {warnSignOut && (

@@ -5,10 +5,12 @@ import { useTranslation } from "react-i18next";
 import { auth } from "../firebase";
 import { authErrorKey, errorCode } from "./authErrors";
 import { GoogleButton } from "./GoogleButton";
+import { usePendingInvite } from "../households/pendingInvite";
 
 /** Email/password and Google sign-in form. */
 export function SignInPage() {
   const { t } = useTranslation();
+  const invited = usePendingInvite() !== null;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -29,6 +31,7 @@ export function SignInPage() {
   return (
     <main className="card">
       <h1>{t("auth.signIn.title")}</h1>
+      {invited && <p role="status" className="panel">{t("sharing.invite.notice")}</p>}
       <form onSubmit={submit} className="stack">
         <div><label htmlFor="si-email">{t("auth.field.email")}</label>
           <input id="si-email" type="email" autoComplete="email" required value={email} {...marks}

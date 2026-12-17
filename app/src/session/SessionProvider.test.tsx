@@ -1,8 +1,12 @@
-import { render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let authCallback: (u: unknown) => void = () => {};
 const fbSignOut = vi.hoisted(() => vi.fn());
+const m = vi.hoisted(() => ({
+  watchReady: vi.fn((..._a: unknown[]) => () => {}), loadHousehold: vi.fn(),
+  runSetup: vi.fn((): Promise<unknown> => new Promise(() => {})), // by default setup never finishes: only auth transitions matter
+}));
 vi.mock("firebase/auth", () => ({
   onAuthStateChanged: (_a: unknown, cb: (u: unknown) => void) => { authCallback = cb; return () => {}; },
   signOut: fbSignOut,
@@ -11,8 +15,8 @@ vi.mock("../firebase", () => ({ auth: {} }));
 vi.mock("../i18n", () => ({ setLocale: vi.fn() }));
 vi.mock("../inventory/localData", () => ({ hasPendingChanges: vi.fn(), wipeLocalData: vi.fn() }));
 vi.mock("./bootstrapClient", () => ({
-  refreshAuth: vi.fn(), watchReady: vi.fn(() => () => {}),
-  runSetup: vi.fn(() => new Promise(() => {})), // setup never finishes: only auth transitions matter here
+  refreshAuth: vi.fn(), watchReady: m.watchReady, loadHousehold: m.loadHousehold,
+  runSetup: m.runSetup,
 }));
 
 import { SessionProvider, useSession } from "./SessionProvider";
@@ -49,6 +53,44 @@ describe("SessionProvider", () => {
       render(<SessionProvider><Probe /></SessionProvider>);
       await expect(signOut({ discardPending: true })).rejects.toThrow("network");
       expect(localStorage.getItem(WIPE_FLAG)).toBeNull();
+    });
+  });
+
+  describe("when the active household changes", () => {
+    const Show = () => {
+      const { session: s } = useSession();
+      return <p>{s.status === "ready" ? `${s.profile.activeHouseholdId}:${s.household.name}` : s.status}</p>;
+    };
+    const ready = async () => {
+      m.runSetup.mockResolvedValueOnce({ status: "ready", profile: { activeHouseholdId: "h1", locale: "en" }, household: { name: "One" } });
+      render(<SessionProvider><Show /></SessionProvider>);
+      await act(async () => authCallback({ uid: "u1", email: "a@b.c", emailVerified: true }));
+      expect(screen.getByText("h1:One")).toBeInTheDocument();
+      return m.watchReady.mock.lastCall![2] as (p: unknown) => void;
+    };
+    it("profile and household are replaced together", async () => {
+      const onProfile = await ready();
+      let finish: (h: unknown) => void = () => {};
+      m.loadHousehold.mockReturnValueOnce(new Promise((r) => { finish = r; }));
+      act(() => onProfile({ activeHouseholdId: "h2", locale: "en" }));
+      expect(screen.getByText("h1:One")).toBeInTheDocument(); // never the new id with the old name and owner
+      await act(async () => finish({ name: "Two" }));
+      expect(screen.getByText("h2:Two")).toBeInTheDocument();
+    });
+    it("a change that the server takes back leaves the first household", async () => {
+      const onProfile = await ready();
+      let finish: (h: unknown) => void = () => {};
+      m.loadHousehold.mockReturnValueOnce(new Promise((r) => { finish = r; }));
+      act(() => onProfile({ activeHouseholdId: "h2", locale: "en" }));
+      act(() => onProfile({ activeHouseholdId: "h1", locale: "en" }));
+      await act(async () => finish({ name: "Two" }));
+      expect(screen.getByText("h1:One")).toBeInTheDocument();
+    });
+    it("a household that cannot be loaded leads to the retry screen", async () => {
+      const onProfile = await ready();
+      m.loadHousehold.mockRejectedValueOnce(new Error("offline"));
+      await act(async () => onProfile({ activeHouseholdId: "h2", locale: "en" }));
+      expect(screen.getByText("setup_error")).toBeInTheDocument();
     });
   });
 

@@ -4,7 +4,7 @@ import type { FileRef } from "@shelvx/shared";
 
 const m = vi.hoisted(() => ({ readFile: vi.fn(), cached: vi.fn(), cache: vi.fn() }));
 vi.mock("./filesApi", () => ({ readFile: m.readFile }));
-vi.mock("./photoCache", () => ({ cachedPhoto: m.cached, cachePhoto: m.cache }));
+vi.mock("./photoCache", () => ({ cachedPhoto: m.cached, cachePhoto: m.cache, photoEpoch: () => "0" }));
 import { usePhotoUrl } from "./useFileUrl";
 
 const ref: FileRef = { path: "households/h1/items/i1/f1", contentType: "image/jpeg", size: 5, originalName: "a.jpg" };
@@ -34,7 +34,7 @@ test("an unseen photo is fetched, kept for offline use and shown", async () => {
   const { result } = renderHook(() => usePhotoUrl(ref));
   expect(result.current.status).toBe("loading");
   await waitFor(() => expect(result.current.status).toBe("ready"));
-  expect(m.cache).toHaveBeenCalledWith(ref.path, blob);
+  expect(m.cache).toHaveBeenCalledWith(ref.path, blob, "0");
 });
 test("offline and never viewed: 'offline', and it loads by itself when the connection returns", async () => {
   online = false;

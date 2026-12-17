@@ -321,5 +321,72 @@
     "errorFileNetwork": "A file was not uploaded: the connection was lost. Open the item and try again.",
     "errorFileNotAdded": "A file was not added: the item already has 5 documents, or you no longer have access.",
     "dismiss": "Dismiss"
+  },
+  "sharing": {
+    "invite": {
+      "title": "Invitation to a shared household",
+      "body": "{{inviter}} invited you to {{household}}. You will see and manage its items and locations together.",
+      "bodyNoName": "You are invited to {{household}}. You will see and manage its items and locations together.",
+      "accept": "Join the household",
+      "notNow": "Not now",
+      "continue": "Continue",
+      "member": "You already belong to {{household}}.",
+      "open": "Open {{household}}",
+      "invalid": "This invitation is not valid. It may have been cancelled, or the link is incomplete. Ask for a new one.",
+      "expired": "This invitation has expired. Links work for 7 days. Ask for a new one.",
+      "used": "This invitation was already used. Each link works for one person. Ask for a new one.",
+      "failed": "We could not reach the server. Check your connection and try again.",
+      "retry": "Try again",
+      "notice": "You have been invited to a shared household. Create an account or sign in to see the invitation."
+    },
+    "page": {
+      "title": "Household and members",
+      "link": "Household and members",
+      "members": "Members",
+      "you": "you",
+      "owner": "Owner",
+      "member": "Member",
+      "offline": "Connect to the internet to manage members and invitations.",
+      "remove": "Remove",
+      "removeNamed": "Remove {{name}}",
+      "removeConfirm": "Remove {{name}}? They lose access to this household at once. Items and files they added stay.",
+      "transfer": "Make owner",
+      "transferNamed": "Make {{name}} the owner",
+      "transferConfirm": "Make {{name}} the owner? You stay a member, and waiting invitations are cancelled.",
+      "leave": "Leave this household",
+      "leaveConfirm": "Leave {{name}}? You lose access to its items. They stay for the other members.",
+      "leaveOwner": "To leave, first make another member the owner.",
+      "leaving": "Leaving the household…",
+      "cancel": "Cancel",
+      "error": "That did not work. Check your connection and try again.",
+      "changed": "Something changed in the meantime, so this was not done. The page now shows the current members.",
+      "unsynced": "Some changes have not been sent yet. Wait until they are, then leave.",
+      "done": {
+        "removed": "{{name}} was removed.",
+        "transferred": "{{name}} is now the owner."
+      }
+    },
+    "invites": {
+      "title": "Invitations",
+      "body": "A link works once, for one person, for 7 days. Send it only to the person you are inviting.",
+      "create": "Create an invitation link",
+      "link": "Invitation link",
+      "once": "Copy it now. For safety it is not shown again.",
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "copyFailed": "Copying did not work. Select the link and copy it.",
+      "share": "Share",
+      "shareText": "Join my household on ShelvX",
+      "tooMany": "10 invitations are already waiting. Cancel one first.",
+      "waiting": "Waiting",
+      "item": "Created {{created}}, valid until {{until}}",
+      "none": "No invitations are waiting.",
+      "revoke": "Cancel invitation",
+      "revokeNamed": "Cancel the invitation created {{created}}"
+    },
+    "switcher": {
+      "label": "Household",
+      "failed": "The household could not be opened. Try again."
+    }
   }
 }

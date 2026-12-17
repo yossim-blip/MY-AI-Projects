@@ -3,10 +3,10 @@
 Phone-first PWA for home storage, items, receipts and warranty expiry. Also used on tablet and desktop.
 Hebrew (RTL) and English first. Invite-only beta.
 
-**Status: Stage 3 of 7 (files).** Stage 1 gave sign-up, sign-in, beta allowlist, personal household, security
+**Status: Stage 4 of 7 (sharing).** Stage 1 gave sign-up, sign-in, beta allowlist, personal household, security
 rules, responsive shell, settings and PWA. Stage 2 adds the location tree, items, instant search and filters,
 trash with undo, offline use and low-cost sync, and a safe sign-out. Stage 3 adds one photo and up to five
-receipts or documents per item. Invitations, the warranty page and
+receipts or documents per item. Stage 4 adds invitations, members and several households per person. The warranty page and
 alerts come in later stages (see `docs/superpowers/plans/2026-12-17-shelvx-roadmap.md`). Everything runs on **local emulators only**
 (project `demo-shelvx`); there is no cloud project yet.
 
@@ -40,7 +40,7 @@ Never disable certificate verification.
 | `npm run typecheck` | TypeScript checks for every workspace |
 | `npm test` | Unit tests (scripts, shared, app) |
 | `npm run test:rules` | Firestore and Cloud Storage security rules tests on the emulators |
-| `npm run test:functions` | `bootstrapUser`, `deleteLocation` and purge tests on the emulator |
+| `npm run test:functions` | Account setup, invitations, members, `deleteLocation` and purge tests on the emulator |
 | `npm run build` | Build functions and the app |
 | `npm run test:e2e` | Playwright against emulators and the production build: 3 screen sizes x Hebrew/English (includes offline, sync and sign-out) |
 | `npm run check` | All of the above, in order. Must pass before a stage is done |
@@ -96,17 +96,37 @@ Never disable certificate verification.
   or removed file is deleted only after the server accepted the change. The hourly purge deletes an item's files with it.
 - **Documents change one at a time** (add one or remove one): this keeps the Firestore rule within its 1,000-expression
   limit. Two members adding a fifth document at once: the second is refused and sees an error.
-- **Offline:** photos viewed once are kept in Cache Storage (`shelvx-photos`, the 200 newest) and wiped on sign-out
- . A photo never viewed on this device says a connection is needed. Documents are never
+- **Offline:** photos viewed once are kept in Cache Storage (`shelvx-photos`, the 200 newest) and wiped on sign-out,
+  on switching and when access to a household ends. A photo never viewed on this device says a connection is needed. Documents are never
   cached. Adding or replacing needs a connection (the controls say so); an upload cut by going offline fails at once.
 - **Camera:** touch devices get a "take photo" button next to "choose file".
 - Needs the Storage emulator on port 9199 (`npm run dev` starts it).
+
+## Sharing a household (Stage 4)
+
+- **Invitations:** the owner creates a link under Settings, "Household and members". It works once, for one person, for
+  seven days; at most ten wait at a time. The code follows `#` in the link, so it never reaches server logs, and only its
+  SHA-256 is stored (`invites/{hash}`, closed to all clients). The app keeps an opened link in `localStorage`
+  (`shelvx.invite`) until it is accepted, declined or found unusable, so signing up and verifying an email do not lose it.
+- **An invited person needs no place on the beta list:** accepting creates their profile, a household of their own and an
+  allowlist entry. Their email must be verified.
+- **Roles:** every member manages items and locations. Only the owner invites, removes, renames and hands over. An owner
+  with other members must hand over before leaving; handing over cancels waiting invitations. A person left without a
+  household gets a new empty one.
+- **All membership changes are callables** that run one transaction each (`functions/src/invites.ts`, `members.ts`).
+- **Losing access clears the device:** `HouseholdsProvider` watches the person's own memberships. When the server confirms
+  that a household with data on this device is gone, the app waits for unsent changes, wipes the local copy and restarts.
+  Files a removed member uploaded stay with the household.
+- **Switching** is in the header once a person has two households. It needs a connection. The previous household's
+  inventory stays on the device, so coming back reads only changes; cached photos are cleared.
+- **Try it:** with `npm run dev` running, create a link, then open it in a private window and sign up with any address.
+  The verification link is printed in the `npm run dev` terminal.
 
 ## Layout
 
 ```text
 shared/     language matching, email, document types, inventory validation, location tree, warranty status, search
-functions/  bootstrapUser, deleteLocation callables and the hourly maintenance purge (also deletes item files)
+functions/  account setup, invitation, member and deleteLocation callables and the hourly maintenance purge (also deletes item files)
 app/        React + Vite PWA (i18n, auth, session gate, shell, settings, inventory sync, locations, items, files)
 tests/rules security rules tests      e2e/  Playwright tests and seeding
 firestore.rules, storage.rules, firebase.json        scripts/  dev, java, invite, demo-data and icon helpers

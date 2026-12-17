@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { FileRef } from "@shelvx/shared";
 import { errorCode } from "../auth/authErrors";
 import { readFile } from "./filesApi";
-import { cachePhoto, cachedPhoto } from "./photoCache";
+import { cachePhoto, cachedPhoto, photoEpoch } from "./photoCache";
 
 export type FileUrl =
   | { status: "loading" } | { status: "ready"; url: string } | { status: "offline" } | { status: "missing" } | { status: "error" };
@@ -29,10 +29,11 @@ export function usePhotoUrl(file: FileRef | null): FileUrl {
       if (!alive) return;
       if (hit) return show(hit);
       if (!navigator.onLine) return setState({ status: "offline" });
+      const epoch = photoEpoch();
       try {
         const blob = await readFile({ path, contentType });
         if (!alive) return;
-        void cachePhoto(path, blob);
+        void cachePhoto(path, blob, epoch);
         show(blob);
       } catch (e) {
         if (!alive) return;

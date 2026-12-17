@@ -3,13 +3,14 @@ import { NavLink, Outlet } from "react-router-dom";
 import { sendEmailVerification } from "firebase/auth";
 import { useTranslation } from "react-i18next";
 import { auth } from "../firebase";
+import { HouseholdSwitcher } from "../households/HouseholdSwitcher";
 import { useSession } from "../session/SessionProvider";
 import { SyncStatus } from "./SyncStatus";
 import styles from "./AppShell.module.css";
 
 const NAV = ["items", "locations", "warranty", "settings"] as const;
 
-/** Signed-in layout: header with household name, one nav (bottom on phone, inline-start on wider screens). */
+/** Signed-in layout: header with the household (a menu when there are several), one nav (bottom on phone, inline-start on wider screens). */
 export function AppShell() {
   const { t } = useTranslation();
   const { session } = useSession();
@@ -26,7 +27,7 @@ export function AppShell() {
     <div className={styles.shell}>
       <header className={styles.header}>
         <strong>{t("app.name")}</strong>
-        <span className={styles.household} dir="auto">{session.household.name}</span>
+        <HouseholdSwitcher />
       </header>
       <nav className={styles.nav} aria-label={t("nav.label")}>
         {NAV.map((k) => (

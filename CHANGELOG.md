@@ -38,3 +38,6 @@
 ## Unreleased (Stage 4: Sharing)
 - Task 1: one-time invitation links valid for seven days (`createInvite`, `listInvites`, `revokeInvite`, `previewInvite`, `acceptInvite`); only a hash of the code is stored, at most ten wait per household, old ones are purged; account setup code moved to `accounts.ts`.
 - Task 2: `removeMember`, `leaveHousehold` and `transferOwnership` callables; a person left without a household gets a new empty one; rules tests for invitations, removed members and new owners.
+- Task 3: switching households replaces profile and household together; the device copy (inventory, cursors, photos) is wiped when the server confirms a household was lost, after waiting writes are sent; sign-out checks every household on the device for unsynced changes; a failed photo wipe is retried at the next start; a photo still downloading during a wipe is not stored.
+- Task 4: invitation page (survives sign-up, email verification and reload), "Household and members" page (remove, hand over, leave, invitations with copy and share), household menu in the header.
+- Task 5: end-to-end tests for joining, removal with the app open and closed, handing over, leaving, switching and offline.

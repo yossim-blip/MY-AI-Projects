@@ -2,18 +2,22 @@
 import { clearIndexedDbPersistence, collection, doc, getDocFromCache, getDocsFromCache, terminate } from "firebase/firestore";
 import { clearPhotoCache } from "../files/photoCache";
 import { db } from "../firebase";
-import { WIPE_FLAG, clearUserStorage } from "./bootWipe";
+import { WIPE_FLAG, armWipe, clearUserStorage, localHouseholds } from "./bootWipe";
 
 /**
- * True when items or locations of the household, or the user's profile or household document (settings),
- * still have writes the server has not accepted.
+ * True when items or locations of any household on this device, or the user's profile or household document (settings),
+ * still have writes the server has not accepted. `householdId` is the open one.
  */
 export async function hasPendingChanges(householdId: string, uid: string): Promise<boolean> {
   // An unavailable cache or a document that is not cached cannot have pending writes.
   const pendingDoc = (path: string) => getDocFromCache(doc(db, path)).then((d) => d.metadata.hasPendingWrites, () => false);
-  const pendingColl = (name: string) => getDocsFromCache(collection(db, `households/${householdId}/${name}`))
+  const pendingColl = (hid: string, name: string) => getDocsFromCache(collection(db, `households/${hid}/${name}`))
     .then((s) => s.docs.some((d) => d.metadata.hasPendingWrites), () => false);
-  const found = await Promise.all([pendingColl("items"), pendingColl("locations"), pendingDoc(`users/${uid}`), pendingDoc(`households/${householdId}`)]);
+  const homes = [...new Set([householdId, ...localHouseholds(uid)])];
+  const found = await Promise.all([
+    pendingDoc(`users/${uid}`),
+    ...homes.flatMap((h) => [pendingColl(h, "items"), pendingColl(h, "locations"), pendingDoc(`households/${h}`)]),
+  ]);
   return found.some(Boolean);
 }
 
@@ -23,12 +27,13 @@ export async function hasPendingChanges(householdId: string, uid: string): Promi
  * before Firestore opens (`wipeIfFlagged` in bootWipe.ts).
  */
 export async function wipeLocalData(): Promise<void> {
-  localStorage.setItem(WIPE_FLAG, "1");
-  await clearPhotoCache(); // before the flag is withdrawn: a photo must not outlive the sign-out
+  armWipe();
+  const photosGone = await clearPhotoCache(); // before the flag is withdrawn: a photo must not outlive the access
   try {
     await terminate(db);
     await clearIndexedDbPersistence(db);
-    localStorage.removeItem(WIPE_FLAG);
+    if (photosGone) localStorage.removeItem(WIPE_FLAG);
+    else localStorage.setItem(WIPE_FLAG, "photos");
   } catch { /* retried at the next start */ }
   clearUserStorage();
 }

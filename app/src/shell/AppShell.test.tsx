@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -17,6 +17,9 @@ vi.mock("../session/SessionProvider", () => ({
   }),
 }));
 
+const homes = vi.hoisted(() => ({ list: [] as { id: string; name: string }[], open: vi.fn() }));
+vi.mock("../households/HouseholdsProvider", () => ({ HouseholdsProvider: ({ children }: { children: unknown }) => children, useHouseholds: () => homes.list }));
+vi.mock("../households/householdsApi", () => ({ switchHousehold: homes.open, watchMembers: () => () => {} }));
 vi.mock("../inventory/InventoryProvider", () => ({
   InventoryProvider: ({ children }: { children: unknown }) => children,
   useClearWriteError: () => () => {},
@@ -63,5 +66,34 @@ describe("AppShell", () => {
   test("verified email shows no banner", () => {
     renderAt("/items");
     expect(screen.queryByRole("button", { name: "Resend verification email" })).not.toBeInTheDocument();
+  });
+
+  describe("household switcher", () => {
+    beforeEach(() => { homes.open.mockReset().mockResolvedValue(undefined); homes.list = [{ id: "h1", name: "Dana's home" }, { id: "h2", name: "Cabin" }]; });
+    afterEach(() => { homes.list = []; vi.restoreAllMocks(); });
+    test("is absent with one household", () => {
+      homes.list = [{ id: "h1", name: "Dana's home" }];
+      renderAt("/items");
+      expect(screen.queryByRole("combobox", { name: "Household" })).not.toBeInTheDocument();
+    });
+    test("opens the chosen household and goes to the items list", async () => {
+      renderAt("/warranty");
+      const select = screen.getByRole("combobox", { name: "Household" });
+      expect(select).toHaveDisplayValue("Dana's home");
+      await userEvent.selectOptions(select, "Cabin");
+      expect(homes.open).toHaveBeenCalledWith("dana", "h2");
+      expect(screen.getByRole("link", { name: "Items" })).toHaveAttribute("aria-current", "page");
+    });
+    test("a refused switch says so", async () => {
+      homes.open.mockRejectedValue(new Error("denied"));
+      renderAt("/items");
+      await userEvent.selectOptions(screen.getByRole("combobox", { name: "Household" }), "Cabin");
+      expect(await screen.findByRole("alert")).toHaveTextContent("could not be opened");
+    });
+    test("is disabled offline", () => {
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+      renderAt("/items");
+      expect(screen.getByRole("combobox", { name: "Household" })).toBeDisabled();
+    });
   });
 });

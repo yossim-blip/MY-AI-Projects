@@ -4,11 +4,11 @@ import { auth } from "../firebase";
 import { setLocale } from "../i18n";
 import { armWipe, disarmWipe } from "../inventory/bootWipe";
 import { hasPendingChanges, wipeLocalData } from "../inventory/localData";
-import { refreshAuth, runSetup, watchReady, type HouseholdDoc, type Profile } from "./bootstrapClient";
+import { loadHousehold, refreshAuth, runSetup, watchReady, type HouseholdDoc, type Profile } from "./bootstrapClient";
 
 export type Session =
   | { status: "loading" } | { status: "signed_out" }
-  | { status: "not_invited"; email: string } | { status: "verify_email"; email: string; stillUnverified: boolean } | { status: "setup_error" }
+  | { status: "not_invited"; email: string } | { status: "verify_email"; email: string; stillUnverified: boolean } | { status: "invited"; email: string } | { status: "setup_error" }
   | { status: "ready"; uid: string; email: string; emailVerified: boolean; profile: Profile; household: HouseholdDoc };
 
 interface SessionApi { session: Session; retrySetup(): Promise<void>; 
@@ -60,11 +60,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const hid = session.status === "ready" ? session.profile.activeHouseholdId : null;
   useEffect(() => {
     if (!uid || !hid) return;
-    return watchReady(
+    let target = hid; // the household the newest profile points to
+    let stopped = false;
+    /** The active household changed (switched, joined, removed): profile and household are replaced together. */
+    const enter = async (profile: Profile) => {
+      const next = profile.activeHouseholdId;
+      try {
+        const household = await loadHousehold(next);
+        if (!stopped && target === next) setSession((s) => (s.status === "ready" ? { ...s, profile, household } : s));
+      } catch {
+        if (!stopped && target === next) setSession({ status: "setup_error" });
+      }
+    };
+    const stopWatching = watchReady(
       uid, hid,
-      (profile) => setSession((s) => (s.status === "ready" ? { ...s, profile } : s)),
+      (profile) => {
+        target = profile.activeHouseholdId;
+        if (target !== hid) void enter(profile);
+        else setSession((s) => (s.status === "ready" ? { ...s, profile } : s));
+      },
       (household) => setSession((s) => (s.status === "ready" ? { ...s, household } : s)),
     );
+    return () => { stopped = true; stopWatching(); };
   }, [uid, hid]);
 
   const api = useMemo<SessionApi>(() => ({

@@ -22,7 +22,7 @@ test("signed-in pages fit the viewport and navigation is placed by screen size",
   await expect(page).toHaveURL(/\/items$/);
   const vp = page.viewportSize()!;
   const rtl = String(info.project.use.locale).startsWith("he");
-  for (const path of ["/items", "/locations", "/warranty", "/settings"]) {
+  for (const path of ["/items", "/locations", "/warranty", "/settings", "/household"]) {
     await page.goto(path);
     await expect(page.locator("h1")).toBeVisible();
     await noHorizontalOverflow(page);

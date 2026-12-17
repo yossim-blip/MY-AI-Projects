@@ -85,3 +85,18 @@ test("setup failure shows retry; retry that succeeds shows the children", async 
   expect(await screen.findByText("app content")).toBeInTheDocument();
   expect(setup.runSetup).toHaveBeenCalledTimes(2);
 });
+
+test.each(["ready", "invited", "not_invited"])("a waiting invitation comes first when the session is %s", async (status) => {
+  localStorage.setItem("shelvx.invite", "code");
+  setup.runSetup.mockResolvedValue(status === "ready" ? readyOutcome : { status });
+  renderGate();
+  authState.cb!(user);
+  expect(await screen.findByRole("heading", { name: "Invitation to a shared household" })).toBeInTheDocument();
+  expect(screen.queryByText("app content")).not.toBeInTheDocument();
+});
+test("signed out with a waiting invitation, the sign-in page says why", async () => {
+  localStorage.setItem("shelvx.invite", "code");
+  renderGate();
+  authState.cb!(null);
+  expect(await screen.findByText(/invited to a shared household/)).toBeInTheDocument();
+});
