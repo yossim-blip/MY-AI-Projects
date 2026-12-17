@@ -1,0 +1,14 @@
+{
+  "name": "shelvx",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": ["shared"],
+  "scripts": {
+    "test": "npm test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}
