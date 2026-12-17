@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { warrantyStatus } from "@shelvx/shared";
 import { restoreItem, trashItem } from "../inventory/inventoryApi";
 import { useInventory, useWriteContext } from "../inventory/InventoryProvider";
+import { ItemDocuments } from "../files/ItemDocuments";
+import { ItemPhoto } from "../files/ItemPhoto";
 import { formatDate } from "./format";
 
 /** Item details (`/items/:id`) with edit and move-to-trash. Shows why when the item is missing or trashed. */
@@ -60,6 +62,7 @@ export function ItemPage() {
     <section className="stack">
       <h1 dir="auto">{item.name}</h1>
       {item.pending && <p><span className="badge warn">{t("items.pending")}</span></p>}
+      <ItemPhoto item={item} />
       <div className="row">
         <Link to={`/items/${item.id}/edit`} className="button primary">{t("items.edit")}</Link>
         <button type="button" onClick={() => { trashItem(ctx, item.id); nav("/items", { state: { trashed: { id: item.id, name: item.name } } }); }}>
@@ -71,6 +74,7 @@ export function ItemPage() {
           <div key={k}><dt className="muted">{t(`items.detail.${k}`)}</dt><dd style={{ margin: 0 }}>{v}</dd></div>
         ))}
       </dl>
+      <ItemDocuments item={item} />
     </section>
   );
 }

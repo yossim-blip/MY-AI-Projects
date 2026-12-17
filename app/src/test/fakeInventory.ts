@@ -3,12 +3,12 @@
  * at once, like the device cache does. Use from `vi.mock` factories (see ItemsPage.test.tsx).
  */
 import { vi } from "vitest";
-import { buildTree } from "@shelvx/shared";
+import { buildTree, type FileRef } from "@shelvx/shared";
 
 export interface FakeItem {
   id: string; name: string; description: string; quantity: number; condition: string; locationId: string; category: string;
   brand: string; model: string; tags: string[]; purchaseDate: string | null; warrantyExpiresOn: string | null;
-  deletedAt: { toMillis(): number } | null; pending: boolean;
+  photo: FileRef | null; documents: FileRef[]; deletedAt: { toMillis(): number } | null; pending: boolean;
 }
 export interface FakeLocation { id: string; name: string; kind: string; parentId: string | null; deletedAt: null; pending: boolean }
 
@@ -22,7 +22,7 @@ export const fake = {
 
 export const item = (id: string, over: Partial<FakeItem> = {}): FakeItem => ({
   id, name: `Item ${id}`, description: "", quantity: 1, condition: "good", locationId: "l1", category: "tools", brand: "", model: "",
-  tags: [], purchaseDate: null, warrantyExpiresOn: null, deletedAt: null, pending: false, ...over,
+  tags: [], purchaseDate: null, warrantyExpiresOn: null, photo: null, documents: [], deletedAt: null, pending: false, ...over,
 });
 export const loc = (id: string, name: string, parentId: string | null = null): FakeLocation =>
   ({ id, name, kind: "room", parentId, deletedAt: null, pending: false });

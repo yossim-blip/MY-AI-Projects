@@ -257,6 +257,58 @@
       "info": "Items in the trash are deleted for good after 30 days."
     }
   },
+  "files": {
+    "photo": {
+      "title": "Photo",
+      "take": "Take photo",
+      "choose": "Choose photo",
+      "replace": "Replace photo",
+      "remove": "Remove photo",
+      "alt": "Photo of {{name}}",
+      "loading": "Loading photo…",
+      "offline": "You are offline. This photo will show when the connection returns.",
+      "missing": "This photo is no longer available.",
+      "error": "The photo could not be loaded.",
+      "confirmRemove": "Remove this photo for good? This cannot be undone."
+    },
+    "documents": {
+      "title": "Receipts and documents",
+      "count": "{{n}} of {{max}}",
+      "empty": "No documents yet.",
+      "take": "Photograph a document",
+      "choose": "Choose file",
+      "full": "You can attach up to {{max}} documents. Remove one to add another.",
+      "open": "Open",
+      "remove": "Remove",
+      "openNamed": "Open {{name}}",
+      "removeNamed": "Remove {{name}}",
+      "confirmRemove": "Remove \"{{name}}\" for good? This cannot be undone.",
+      "defaultName": "Document {{date}}",
+      "typePdf": "PDF",
+      "typeImage": "Image",
+      "viewer": "Document: {{name}}",
+      "loading": "Loading document…",
+      "loadError": "The document could not be opened.",
+      "openNewTab": "Open in a new tab",
+      "download": "Download",
+      "close": "Close"
+    },
+    "confirm": "Remove",
+    "keep": "Keep",
+    "preparing": "Preparing the file…",
+    "uploading": "Uploading… {{percent}}%",
+    "needsNetwork": "Adding, removing and opening files needs an internet connection.",
+    "pendingItem": "Wait until this item has finished syncing before adding files.",
+    "error": {
+      "empty": "The file is empty.",
+      "unsupported": "This file type is not supported. Use JPEG, PNG or WebP; PDF is allowed for documents.",
+      "tooLarge": "The file is too large. The limit is 10 MB.",
+      "unreadable": "The file could not be read. It may be damaged.",
+      "network": "The connection was lost before the upload finished. Try again.",
+      "denied": "You are not allowed to add files to this item.",
+      "unknown": "The upload failed. Try again."
+    }
+  },
   "sync": {
     "offline": "Offline. Changes are saved on this device.",
     "pendingOne": "1 change waiting to sync",
