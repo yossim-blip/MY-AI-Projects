@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// ShelvX Stage 1. Default deny; every path below is an explicit exception.
+// ShelvX Stage 1-2. Default deny; every path below is an explicit exception.
 // Clients never create users/households/members or touch allowlist: the
 // `bootstrapUser` function (Admin SDK) does that.
 service cloud.firestore {
@@ -23,6 +23,49 @@ service cloud.firestore {
         && o.granted is bool
         && o.changedAt == request.time
         && validText(o.textVersion, 20);
+    }
+
+    // ---- Inventory (Stage 2). Limits mirror LIMITS in shared/src/inventory.ts. ----
+    function textMax(v, max) { return v is string && v.size() <= max; }
+    function nameOk(v, max) { return v is string && v.trim().size() >= 1 && v.size() <= max; }
+    function idOk(v) { return v is string && v.size() >= 1 && v.size() <= 128; }
+    function dateOrNull(v) {
+      return v == null || (v is string && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'));
+    }
+    // Rules have no loops: check up to 10 tags by index.
+    function tagOk(t, i) { return t.size() <= i || (t[i] is string && t[i].trim().size() >= 1 && t[i].size() <= 30); }
+    function tagsOk(t) {
+      return t is list && t.size() <= 10
+        && tagOk(t, 0) && tagOk(t, 1) && tagOk(t, 2) && tagOk(t, 3) && tagOk(t, 4)
+        && tagOk(t, 5) && tagOk(t, 6) && tagOk(t, 7) && tagOk(t, 8) && tagOk(t, 9);
+    }
+
+    // Shape shared by create and update. `deletedAt` and `createdAt` are checked by the callers.
+    function itemShapeOk(d) {
+      return d.keys().hasOnly(['name', 'description', 'quantity', 'condition', 'locationId', 'category', 'brand', 'model',
+                               'tags', 'purchaseDate', 'warrantyExpiresOn', 'photo', 'documents',
+                               'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'deletedAt'])
+        && d.keys().hasAll(['name', 'description', 'quantity', 'condition', 'locationId', 'category', 'brand', 'model',
+                            'tags', 'purchaseDate', 'warrantyExpiresOn', 'photo', 'documents',
+                            'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'deletedAt'])
+        && nameOk(d.name, 120) && textMax(d.description, 2000)
+        && d.quantity is int && d.quantity >= 1 && d.quantity <= 9999
+        && d.condition in ['new', 'good', 'worn', 'broken']
+        && d.category in ['tools', 'electronics', 'appliances', 'garden', 'home', 'furniture', 'sports', 'automotive', 'other']
+        && idOk(d.locationId) && textMax(d.brand, 80) && textMax(d.model, 80) && tagsOk(d.tags)
+        && dateOrNull(d.purchaseDate) && dateOrNull(d.warrantyExpiresOn)
+        && d.photo == null && d.documents == []
+        && d.createdBy is string && d.updatedBy == request.auth.uid
+        && d.updatedAt == request.time;
+    }
+    function locationShapeOk(d, id) {
+      return d.keys().hasOnly(['name', 'kind', 'parentId', 'createdAt', 'updatedAt', 'deletedAt'])
+        && d.keys().hasAll(['name', 'kind', 'parentId', 'createdAt', 'updatedAt', 'deletedAt'])
+        && nameOk(d.name, 80)
+        && d.kind in ['building', 'room', 'yard', 'storage', 'cabinet', 'shelf', 'box', 'other']
+        && (d.parentId == null || (idOk(d.parentId) && d.parentId != id))
+        && d.updatedAt == request.time
+        && d.deletedAt == null;
     }
 
     match /users/{uid} {
@@ -54,6 +97,34 @@ service cloud.firestore {
 
       match /members/{uid} {
         allow read: if isMember(hid);
+      }
+
+      // Items and locations: members only, never hard-deleted. Rows may reference a missing location on
+      // purpose (an offline edit must not be discarded); the app shows them under "No location".
+      match /items/{id} {
+        allow read: if isMember(hid);
+        allow create: if isMember(hid)
+          && itemShapeOk(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.deletedAt == null;
+        allow update: if isMember(hid)
+          && itemShapeOk(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && (request.resource.data.deletedAt == resource.data.deletedAt
+              || request.resource.data.deletedAt == null
+              || request.resource.data.deletedAt == request.time);
+      }
+      match /locations/{id} {
+        allow read: if isMember(hid);
+        allow create: if isMember(hid)
+          && locationShapeOk(request.resource.data, id)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isMember(hid)
+          && resource.data.deletedAt == null
+          && locationShapeOk(request.resource.data, id)
+          && request.resource.data.createdAt == resource.data.createdAt;
       }
     }
 

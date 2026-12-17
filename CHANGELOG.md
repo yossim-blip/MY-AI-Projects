@@ -12,3 +12,8 @@
 - Review fixes: unverified emails cannot claim an allowlist entry (new `verify_email` step), returning users no longer call the callable on every launch, household timeZone/country validated in rules, service worker skips `/__/` paths, RTL-correct active nav indicator.
 - Fix: `npm run dev` from PowerShell lost the `Path` variable and could not find `firebase`; a failed start now returns its exit code.
 - Fix: the verification page now explains when the email is still not verified instead of appearing to do nothing.
+
+## Unreleased (Stage 2: Inventory)
+- Task 1: shared inventory logic: item and location types, validation, location tree (cycle-safe), warranty status, normalized search.
+- Task 2: Firestore rules for items and locations (members only, no hard delete, server timestamps, field limits); rules tests now run file by file.
+- Task 3: `deleteLocation` callable (transactional soft delete, refuses non-empty) and hourly `maintenance` purge of items/locations trashed over 30 days.
