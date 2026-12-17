@@ -190,3 +190,24 @@ export async function messagesTo(email: string, tokens?: string[]): Promise<{ ch
 export async function serverProfile(email: string): Promise<Record<string, any>> {
   return (await admin().db.doc(`users/${await uidOf(email)}`).get()).data() ?? {};
 }
+
+/** Creates a verified administrator. The claim is there before the first sign-in, so its token holds it. */
+export async function createAdmin(email: string, password: string): Promise<void> {
+  await invite(email);
+  const uid = await createAuthUser(email, password);
+  await admin().auth.setCustomUserClaims(uid, { admin: true });
+  await admin().db.doc(`admins/${uid}`).set({ addedAt: Timestamp.now() });
+}
+
+/** Whether a document exists, by path. */
+export const docExists = async (path: string): Promise<boolean> => (await admin().db.doc(path).get()).exists;
+
+/** Turns savings mode on or off for everyone. Only for a test that runs alone. */
+export async function setSavings(savings: boolean): Promise<void> { await admin().db.doc("config/app").set({ savings }); }
+
+/** HTTP status of the `admin` callable for a token. */
+export async function adminCallStatus(idToken: string): Promise<number> {
+  return (await fetch(`http://127.0.0.1:5001/${PROJECT}/us-east1/admin`, {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` }, body: JSON.stringify({ data: { action: "overview" } }),
+  })).status;
+}

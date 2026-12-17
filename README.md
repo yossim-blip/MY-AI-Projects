@@ -3,11 +3,11 @@
 Phone-first PWA for home storage, items, receipts and warranty expiry. Also used on tablet and desktop.
 Hebrew (RTL) and English first. Invite-only beta.
 
-**Status: Stage 5 of 7 (warranty alerts).** Stage 1 gave sign-up, sign-in, beta allowlist, personal household, security
+**Status: Stage 6 of 7 (administration).** Stage 1 gave sign-up, sign-in, beta allowlist, personal household, security
 rules, responsive shell, settings and PWA. Stage 2 adds the location tree, items, instant search and filters,
 trash with undo, offline use and low-cost sync, and a safe sign-out. Stage 3 adds one photo and up to five
 receipts or documents per item. Stage 4 adds invitations, members and several households per person. Stage 5 adds the
-warranty page and alerts. Administration and the cloud come in later stages (see `docs/superpowers/plans/2026-12-17-shelvx-roadmap.md`). Everything runs on **local emulators only**
+warranty page and alerts. Stage 6 adds administration, account and household deletion, and problem reports. The cloud comes in Stage 7 (see `docs/superpowers/plans/2026-12-17-shelvx-roadmap.md`). Everything runs on **local emulators only**
 (project `demo-shelvx`); there is no cloud project yet.
 
 ## Prerequisites
@@ -38,10 +38,11 @@ Never disable certificate verification.
 | `npm run invite -- you@example.com` | Add an email to the allowlist of the running emulators |
 | `npm run demo -- you@example.com` | Add Hebrew and English sample locations and 40 items (varied warranty dates) to an existing local user. Refuses to run outside the `demo-shelvx` emulators; running it twice updates instead of duplicating |
 | `npm run alerts` | Run the warranty alert job once on the running emulators, as if it were this morning, and print the messages (`-- --at 2027-01-05T07:30:00Z` for another time) |
+| `npm run admin -- you@example.com` | Make an existing local account an administrator (`--remove` withdraws it). Sign out and in again afterwards |
 | `npm run typecheck` | TypeScript checks for every workspace |
 | `npm test` | Unit tests (scripts, shared, app) |
 | `npm run test:rules` | Firestore and Cloud Storage security rules tests on the emulators |
-| `npm run test:functions` | Account setup, invitations, members, `deleteLocation`, purge and warranty alert tests on the emulator |
+| `npm run test:functions` | Account setup, invitations, members, `deleteLocation`, purge, warranty alert, deletion and administration tests on the emulator |
 | `npm run build` | Build functions and the app |
 | `npm run test:e2e` | Playwright against emulators and the production build: 3 screen sizes x Hebrew/English (includes offline, sync and sign-out) |
 | `npm run check` | All of the above, in order. Must pass before a stage is done |
@@ -144,14 +145,34 @@ Never disable certificate verification.
 - **Several households:** an alert names its household, and its link offers to open that one.
 - **Try it:** `npm run demo -- you@example.com`, then `npm run alerts`. Running it again sends nothing new.
 
+## Administration, deletion and problem reports (Stage 6)
+
+- **Administrators** have the custom claim `admin`, set only by `npm run admin`. The `admin` callable (`functions/src/admin/run.ts`) reads the
+  account again on every call, so a withdrawn claim stops working at once. Outside the emulators the sign-in must be Google. The screens under
+  `/admin` are downloaded only by administrators, and show counts and account details, never items, locations, files or household names.
+- **Activity log:** every change and every look at one person's details is written to `adminAudit` before it runs.
+- **Suspending** moves the person's memberships to `parked/{uid}` (`functions/src/access.ts`). All rules ask for a membership, so access ends at
+  once, also for a token that is still valid, and the person's devices clear themselves. Releasing gives the memberships back.
+  Changes that had not synced are lost.
+- **Deletion** of an account (Settings) or a household (members page) is a request. It needs a sign-in from the last five minutes. A waiting account has
+  no access and can only cancel; a waiting household keeps working. Someone who owns a household with other members hands it over first.
+  Administrators are mailed at once and after 7 and 21 days. Only an approval deletes (`functions/src/deletions.ts`); one that stops halfway is
+  finished by the hourly `maintenance`. Items a deleted person added to other people's households stay there.
+- **Savings mode** (`config/app`) refuses uploads and new people. Nothing else changes. Connecting it to a budget alert is Stage 7.
+- **File volume** is measured once a day and on request, over the whole bucket, files without an item included.
+- **Problem reports:** people can write one under Settings. Unexpected errors are reported by themselves, with a short code, the screen without
+  ids, the app version and the device type, never the error's text. At most 20 a day per person, deleted after 90 days.
+- **A session the server ended** (suspended or deleted account, password reset) clears the device, cached photos included.
+- **Try it:** `npm run admin -- you@example.com`, sign out and in, then open Settings, "Administration". Use a second account to ask for a deletion.
+
 ## Layout
 
 ```text
 shared/     language matching, email, document types, inventory validation, location tree, warranty status and alert rules, search
-functions/  account setup, invitation, member and deleteLocation callables and the hourly maintenance: warranty alerts and purges
-app/        React + Vite PWA (i18n, auth, session gate, shell, settings, inventory sync, locations, items, files)
+functions/  account setup, invitation, member and deleteLocation callables, administration, deletions and the hourly maintenance
+app/        React + Vite PWA (i18n, auth, session gate, shell, settings, inventory sync, locations, items, files, account, admin)
 tests/rules security rules tests      e2e/  Playwright tests and seeding
-firestore.rules, storage.rules, firebase.json        scripts/  dev, java, invite, demo-data, alerts and icon helpers
+firestore.rules, storage.rules, firebase.json        scripts/  dev, java, invite, demo-data, alerts, admin and icon helpers
 ```
 
 ## Add a language

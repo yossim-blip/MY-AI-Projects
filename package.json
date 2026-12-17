@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "typecheck": "tsc -p shared --noEmit && tsc -p functions --noEmit && tsc -p app --noEmit && tsc -p e2e --noEmit",
-    "test": "node --test scripts/java-env.test.mjs scripts/demo-data.test.mjs scripts/run-alerts.test.mjs && npm test --workspaces --if-present",
+    "test": "node --test scripts/java-env.test.mjs scripts/demo-data.test.mjs scripts/run-alerts.test.mjs scripts/make-admin.test.mjs && npm test --workspaces --if-present",
     "test:rules": "node scripts/with-java.mjs firebase emulators:exec --only firestore,storage --project demo-shelvx \"vitest run -c vitest.rules.config.ts\"",
     "test:functions": "node scripts/with-java.mjs firebase emulators:exec --only firestore,storage --project demo-shelvx \"vitest run -c vitest.functions.config.ts\"",
     "build": "npm run build -w @shelvx/functions && npm run build -w app",
@@ -19,7 +19,8 @@
     "check": "npm run typecheck && npm test && npm run test:rules && npm run test:functions && npm run build && npm run test:e2e",
     "invite": "node scripts/invite.mjs",
     "demo": "node scripts/demo-data.mjs",
-    "alerts": "node scripts/run-alerts.mjs"
+    "alerts": "node scripts/run-alerts.mjs",
+    "admin": "node scripts/make-admin.mjs"
   },
   "overrides": {
     "vite": "^8.4.4"

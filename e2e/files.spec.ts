@@ -60,7 +60,8 @@ test("a 3000x2000 photo with EXIF orientation 6 is stored as a 1067x1600 JPEG wi
   expect(stored!.contentType).toBe("image/jpeg");
   expect(jpegSize(stored!.bytes)).toEqual({ width: 1067, height: 1600 });
   expect(hasExif(stored!.bytes)).toBe(false);
-  expect((await serverItem(hid, id)).photo).toMatchObject({ contentType: "image/jpeg", originalName: "IMG_0001.jpg", size: stored!.bytes.length });
+  // The screen shows the local write first; the server has it a moment later.
+  await expect.poll(async () => (await serverItem(hid, id)).photo).toMatchObject({ contentType: "image/jpeg", originalName: "IMG_0001.jpg", size: stored!.bytes.length });
 });
 
 test("a photo viewed once shows after an offline reload; one never viewed explains that a connection is needed", async ({ page, context }, info) => {

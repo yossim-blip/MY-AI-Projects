@@ -50,3 +50,11 @@
 - Task 4: alert switches in Settings (notifications on this device, email) with an explanation when the browser cannot notify; `push-sw.js` shows alerts; signing out ends this device's subscription.
 - Task 5: `npm run alerts`, and end-to-end tests for the warranty page, settings, delivery once per person and sign-out.
 - Review fixes: an alert is not repeated when its result cannot be saved; items are checked again when sending; each device has its own message; disabled accounts and devices from before a password reset get no push; a session that ended without the sign-out button also ends this device's alerts; a failed or unanswered "turn on" is undone; alerts name their household and offer to open it; Hebrew lines keep their direction; standing explanations in Settings are no longer announced as a result.
+
+## Unreleased (Stage 6: Administration)
+- Task 1: closing a person's access parks their memberships in `parked/{uid}` and gives them back later; a closed account cannot invite, accept, rename or remove.
+- Task 2: `requestDeletion` and `cancelDeletion` callables for an account or a household, approval, carry-out that continues after a failure, reminders to administrators after 0, 7 and 21 days.
+- Task 3: `admin` callable with 19 actions and an activity log, `reportError` callable, savings mode in `storage.rules`, sign-up and invitations, daily file volume. An upload is no longer checked against its item in `storage.rules`: a rule may read two documents.
+- Task 4: delete account and household, waiting page, "paused" messages, problem reports and automatic error reports without content, crash screen; a session the server ended now wipes the device, photos included.
+- Task 5: administration screens for users, beta list, deletion requests, problems and system, loaded only by administrators.
+- Task 6: `npm run admin`, E2E for administration in six projects and for savings mode alone after them. Fix: a files test read the server before the local write reached it.
