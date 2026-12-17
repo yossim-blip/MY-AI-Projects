@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { Timestamp, getFirestore } from "firebase-admin/firestore";
+import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { normalizeEmail } from "@shelvx/shared";
 
 const PROJECT = "demo-shelvx";
@@ -49,4 +49,44 @@ export async function userDocExists(uid: string): Promise<boolean> {
 /** Number of households owned by `uid`. */
 export async function householdCountOwnedBy(uid: string): Promise<number> {
   return (await admin().db.collection("households").where("ownerUid", "==", uid).get()).size;
+}
+
+/** Active household id of the user with this email (after setup). */
+export async function householdIdOf(email: string): Promise<string> {
+  const uid = await uidOf(email);
+  const snap = await admin().db.doc(`users/${uid}`).get();
+  return snap.get("activeHouseholdId") as string;
+}
+
+/** Writes a location with the Admin SDK and returns its id. */
+export async function seedLocation(hid: string, name: string, parentId: string | null = null): Promise<string> {
+  const ref = admin().db.collection(`households/${hid}/locations`).doc();
+  await ref.set({ name, kind: "room", parentId, createdAt: Timestamp.now(), updatedAt: Timestamp.now(), deletedAt: null });
+  return ref.id;
+}
+
+/**
+ * Writes `count` items named `Item 1..count`. Their `updatedAt` values are spread 10 minutes apart in the
+ * past, so a later delta sync (cursor minus 60 s) matches only the newest one.
+ */
+export async function seedItems(hid: string, count: number, locationId: string, uid = "seed"): Promise<void> {
+  const { db } = admin();
+  const base = Date.now() - count * 600_000;
+  for (let i = 0; i < count; i += 400) {
+    const batch = db.batch();
+    for (let n = i + 1; n <= Math.min(i + 400, count); n++) {
+      const at = Timestamp.fromMillis(base + n * 600_000);
+      batch.set(db.doc(`households/${hid}/items/seed${n}`), {
+        name: `Item ${n}`, description: "", quantity: 1, condition: "good", locationId, category: "tools", brand: "", model: "",
+        tags: [], purchaseDate: null, warrantyExpiresOn: null, photo: null, documents: [],
+        createdBy: uid, updatedBy: uid, createdAt: at, updatedAt: at, deletedAt: null,
+      });
+    }
+    await batch.commit();
+  }
+}
+
+/** Edits an item as "another client" would: Admin write with a server `updatedAt`. */
+export async function adminUpdateItem(hid: string, id: string, changes: Record<string, unknown>): Promise<void> {
+  await admin().db.doc(`households/${hid}/items/${id}`).update({ ...changes, updatedAt: FieldValue.serverTimestamp() });
 }

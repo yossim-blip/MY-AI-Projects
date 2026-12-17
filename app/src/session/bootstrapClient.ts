@@ -1,5 +1,5 @@
 import type { User } from "firebase/auth";
-import { doc, getDoc, onSnapshot, type Timestamp } from "firebase/firestore";
+import { doc, getDoc, getDocFromCache, onSnapshot, type DocumentReference, type DocumentSnapshot, type Timestamp } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import type { BootstrapRequest, BootstrapResult, Household, UserProfile } from "@shelvx/shared";
 import { db, functions } from "../firebase";
@@ -25,12 +25,21 @@ function displayNameFor(user: User): string {
   return (name || (user.email ?? "").split("@")[0] || "User").slice(0, 80);
 }
 
-/** Loads profile and household; null when the profile does not exist yet. */
+/** Device cache first, so a returning user can open the app offline; the server only when it is not cached. */
+async function readCachedFirst(ref: DocumentReference): Promise<DocumentSnapshot> {
+  try {
+    const cached = await getDocFromCache(ref);
+    if (cached.exists()) return cached;
+  } catch { /* not cached */ }
+  return getDoc(ref);
+}
+
+/** Loads profile and household (live listeners refresh them afterwards); null when the profile does not exist yet. */
 async function loadReady(uid: string): Promise<{ profile: Profile; household: HouseholdDoc } | null> {
-  const profile = await getDoc(doc(db, "users", uid));
+  const profile = await readCachedFirst(doc(db, "users", uid));
   if (!profile.exists()) return null;
   const p = profile.data() as Profile;
-  const household = await getDoc(doc(db, "households", p.activeHouseholdId));
+  const household = await readCachedFirst(doc(db, "households", p.activeHouseholdId));
   if (!household.exists()) throw new Error("household missing");
   return { profile: p, household: household.data() as HouseholdDoc };
 }

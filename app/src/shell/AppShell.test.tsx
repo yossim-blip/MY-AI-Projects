@@ -17,6 +17,11 @@ vi.mock("../session/SessionProvider", () => ({
   }),
 }));
 
+vi.mock("../inventory/InventoryProvider", () => ({
+  InventoryProvider: ({ children }: { children: unknown }) => children,
+  useInventory: () => ({ items: [], loaded: true }),
+}));
+
 import { initI18n } from "../i18n";
 import { SignedInRoutes } from "../routes";
 

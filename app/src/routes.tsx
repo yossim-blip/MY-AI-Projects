@@ -6,6 +6,8 @@ import { SettingsPage } from "./settings/SettingsPage";
 import { SessionGate } from "./session/SessionGate";
 import { AppShell } from "./shell/AppShell";
 import { EmptyPage } from "./shell/EmptyPage";
+import { InventoryProvider } from "./inventory/InventoryProvider";
+import { ItemsPage } from "./items/ItemsPage";
 
 /** Routes for signed-out visitors; everything else goes to /sign-in. */
 export function SignedOutRoutes() {
@@ -22,15 +24,17 @@ export function SignedOutRoutes() {
 /** Routes for a ready session, inside the app shell. `/` and unknown paths go to /items. */
 export function SignedInRoutes() {
   return (
+    <InventoryProvider>
     <Routes>
       <Route element={<AppShell />}>
-        <Route path="/items" element={<EmptyPage section="items" />} />
+        <Route path="/items" element={<ItemsPage />} />
         <Route path="/locations" element={<EmptyPage section="locations" />} />
         <Route path="/warranty" element={<EmptyPage section="warranty" />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/items" replace />} />
       </Route>
     </Routes>
+    </InventoryProvider>
   );
 }
 
