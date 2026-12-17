@@ -2,7 +2,8 @@ import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { Timestamp, getFirestore, type Firestore } from "firebase-admin/firestore";
 import type { BootstrapRequest } from "@shelvx/shared";
-import { allowlistId, bootstrap, handleBootstrapCall } from "./bootstrapUser";
+import { allowlistId } from "./accounts";
+import { bootstrap, handleBootstrapCall } from "./bootstrapUser";
 
 let db: Firestore;
 const req: BootstrapRequest = { displayName: "Dana", locale: "he", timeZone: "Asia/Jerusalem" };

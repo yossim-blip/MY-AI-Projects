@@ -1,6 +1,6 @@
 import { FieldValue, getFirestore, type Firestore } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
-import type { CallRequest } from "./bootstrapUser";
+import { requireId, requireUid, type CallRequest } from "./accounts";
 
 /**
  * Soft-deletes a location if it holds nothing live, in one transaction (check and write together, so a
@@ -26,14 +26,10 @@ export async function removeLocation(db: Firestore, uid: string, householdId: st
   });
 }
 
-const validId = (v: unknown): v is string => typeof v === "string" && v.length >= 1 && v.length <= 128 && !v.includes("/");
-
 /** Validates a callable request and runs `removeLocation`. Throws `HttpsError` on bad input. */
 export async function handleDeleteLocationCall(db: Firestore, request: CallRequest): Promise<{ status: "deleted" | "not_empty" }> {
-  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
-  const data = (request.data ?? {}) as Record<string, unknown>;
-  if (!validId(data.householdId) || !validId(data.locationId)) throw new HttpsError("invalid-argument", "Bad household or location id.");
-  return { status: await removeLocation(db, request.auth.uid, data.householdId, data.locationId) };
+  const uid = requireUid(request);
+  return { status: await removeLocation(db, uid, requireId(request.data, "householdId"), requireId(request.data, "locationId")) };
 }
 
 /** Callable `deleteLocation` (us-east1): `{ householdId, locationId } -> { status }`. */

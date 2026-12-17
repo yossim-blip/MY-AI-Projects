@@ -6,3 +6,4 @@ export * from "./tree";
 export * from "./warranty";
 export * from "./search";
 export * from "./files";
+export * from "./sharing";

@@ -34,3 +34,7 @@
 - Task 5: the purge deletes an item's whole file folder before its document (a failed item stays for the next run and is counted, others continue); the scheduled job gets a 9-minute limit.
 - Task 6: item page shows the photo (at most 320 px high) and a receipts/documents list with add (camera on touch devices), open (dialog with real new-tab and download links), confirmed removal, progress, translated errors, and disabled controls with the reason when offline or while the item waits to sync; 11 end-to-end tests (EXIF/GPS removal, offline cache, aborted upload, concurrent fifth document, other-household read refused, cache wiped at sign-out, no sideways scroll). Hebrew sizes isolated with bdi.
 - Review fixes: an upload or download with no progress now times out (30 s / 60 s) instead of hanging; a failed upload after leaving the item page is reported in the global alert; a refused fifth document is explained where the user is looking.
+
+## Unreleased (Stage 4: Sharing)
+- Task 1: one-time invitation links valid for seven days (`createInvite`, `listInvites`, `revokeInvite`, `previewInvite`, `acceptInvite`); only a hash of the code is stored, at most ten wait per household, old ones are purged; account setup code moved to `accounts.ts`.
+- Task 2: `removeMember`, `leaveHousehold` and `transferOwnership` callables; a person left without a household gets a new empty one; rules tests for invitations, removed members and new owners.
