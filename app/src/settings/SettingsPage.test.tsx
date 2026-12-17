@@ -6,9 +6,10 @@ import { MemoryRouter } from "react-router-dom";
 const m = vi.hoisted(() => ({
   api: { saveLocale: vi.fn(), saveMarketingOptIn: vi.fn(), renameHousehold: vi.fn() },
   signOut: vi.fn(),
-  owner: "dana",
+  owner: "dana", admin: false,
 }));
 vi.mock("../alerts/AlertSettings", () => ({ AlertSettings: () => null })); // has its own tests
+vi.mock("../admin/useIsAdmin", () => ({ useIsAdmin: () => m.admin }));
 vi.mock("../firebase", () => ({ db: {} }));
 vi.mock("./settingsApi", async (original) => ({ persist: (await original<typeof import("./settingsApi")>()).persist, ...m.api, CONSENT_TEXT_VERSION: "2026-12-v1" }));
 vi.mock("../session/SessionProvider", () => ({
@@ -34,6 +35,15 @@ beforeEach(async () => {
 });
 
 describe("SettingsPage", () => {
+  test("only an administrator sees the way to the administration screens", () => {
+    const { unmount } = render(<MemoryRouter><SettingsPage /></MemoryRouter>);
+    expect(screen.queryByRole("link", { name: "Administration" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Delete account" })).toHaveAttribute("href", "/delete-account");
+    unmount(); m.admin = true;
+    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: "Administration" })).toHaveAttribute("href", "/admin");
+    m.admin = false;
+  });
   test("choosing Hebrew saves the locale and flips the direction", async () => {
     render(<MemoryRouter><SettingsPage /></MemoryRouter>);
     await userEvent.selectOptions(screen.getByLabelText("Language"), "he");

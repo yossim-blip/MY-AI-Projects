@@ -5,13 +5,15 @@ import { LOCALE_META, SUPPORTED_LOCALES, isLocale } from "@shelvx/shared";
 import { getLocale, setLocale } from "../i18n";
 import { useSession } from "../session/SessionProvider";
 import { AlertSettings } from "../alerts/AlertSettings";
+import { useIsAdmin } from "../admin/useIsAdmin";
 import { persist, renameHousehold, saveLocale, saveMarketingOptIn } from "./settingsApi";
 
-/** Settings: language, alerts, marketing consent, household name and sign-out. */
+/** Settings: language, alerts, marketing consent, household name, sign-out and account deletion. */
 export function SettingsPage() {
   const { t } = useTranslation();
   const { session, signOut } = useSession();
   const ready = session.status === "ready" ? session : null;
+  const isAdmin = useIsAdmin();
   const [consent, setConsent] = useState(ready?.profile.marketingOptIn.granted ?? false);
   const [name, setName] = useState(ready?.household.name ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -79,6 +81,8 @@ export function SettingsPage() {
       {error && <p role="alert">{t(error)}</p>}
       <p><Link to="/household">{t("sharing.page.link")}</Link></p>
       <p><Link to="/trash">{t("items.trashPage.title")}</Link></p>
+      <p><Link to="/report">{t("report.title")}</Link></p>
+      {isAdmin && <p><Link to="/admin">{t("admin.link")}</Link></p>}
       <button type="button" onClick={() => void signOut().then((r) => setWarnSignOut(r === "has_pending"))}>{t("auth.signOut")}</button>
       {warnSignOut && (
         <div role="alert" className="panel stack">
@@ -89,6 +93,7 @@ export function SettingsPage() {
           </div>
         </div>
       )}
+      <p><Link to="/delete-account">{t("account.link")}</Link></p>
     </section>
   );
 }

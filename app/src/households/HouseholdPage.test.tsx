@@ -4,15 +4,17 @@ import userEvent from "@testing-library/user-event";
 import type { MemberRow } from "./householdsApi";
 
 const m = vi.hoisted(() => ({
-  uid: "dana", emit: (_m: unknown) => {}, remove: vi.fn(), transfer: vi.fn(), leave: vi.fn(), create: vi.fn(), list: vi.fn(), revoke: vi.fn(),
+  uid: "dana", waiting: false, cancel: vi.fn(), emit: (_m: unknown) => {}, remove: vi.fn(), transfer: vi.fn(), leave: vi.fn(), create: vi.fn(), list: vi.fn(), revoke: vi.fn(),
 }));
 vi.mock("./householdsApi", () => ({
   watchMembers: (_h: string, cb: (x: unknown) => void) => { m.emit = cb; return () => {}; },
   removeMember: m.remove, transferOwnership: m.transfer, leaveHousehold: m.leave, createInvite: m.create, listInvites: m.list, revokeInvite: m.revoke,
 }));
+vi.mock("../account/accountApi", () => ({ cancelDeletion: m.cancel }));
 vi.mock("../session/SessionProvider", () => ({
-  useSession: () => ({ session: { status: "ready", uid: m.uid, profile: { activeHouseholdId: "h1" }, household: { name: "Cabin", ownerUid: "dana" } } }),
+  useSession: () => ({ session: { status: "ready", uid: m.uid, profile: { activeHouseholdId: "h1" }, household: { name: "Cabin", ownerUid: "dana", ...(m.waiting ? { deletionRequestedAt: {} } : {}) } } }),
 }));
+import { MemoryRouter } from "react-router-dom";
 import { initI18n, setLocale } from "../i18n";
 import { HouseholdPage } from "./HouseholdPage";
 
@@ -20,10 +22,11 @@ const row = (uid: string, name: string) => ({ uid, displayName: name, role: uid 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 async function show(uid = "dana", members = [row("dana", "Dana"), row("bob", "Bob")]) {
   m.uid = uid;
-  render(<HouseholdPage />);
+  render(<MemoryRouter><HouseholdPage /></MemoryRouter>);
   await act(async () => m.emit(members));
 }
 beforeEach(async () => {
+  m.waiting = false; m.cancel.mockReset();
   for (const f of [m.remove, m.transfer, m.leave, m.create, m.list, m.revoke]) f.mockReset().mockResolvedValue(undefined);
   m.list.mockResolvedValue([]);
   await initI18n(); await setLocale("en");
@@ -114,4 +117,25 @@ test("ten waiting invitations are explained", async () => {
   await show();
   await userEvent.click(button("Create an invitation link"));
   expect(await screen.findByRole("alert")).toHaveTextContent("10 invitations");
+});
+
+test("only the owner can ask to delete the household", async () => {
+  await show();
+  expect(screen.getByRole("link", { name: "Delete household" })).toHaveAttribute("href", "/delete-household");
+});
+test("a waiting deletion is shown to everyone and cancelled by the owner", async () => {
+  m.waiting = true;
+  m.cancel.mockResolvedValue({ status: "cancelled" });
+  await show();
+  expect(screen.getByText(/waiting for approval/)).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Delete household" })).not.toBeInTheDocument();
+  await userEvent.click(button("Cancel the request"));
+  expect(m.cancel).toHaveBeenCalledWith({ type: "household", householdId: "h1" });
+  expect(await screen.findByText("The request was cancelled.")).toBeInTheDocument();
+});
+test("a member sees the waiting deletion without a way to cancel it", async () => {
+  m.waiting = true;
+  await show("bob");
+  expect(screen.getByText(/waiting for approval/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Cancel the request" })).not.toBeInTheDocument();
 });

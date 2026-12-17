@@ -12,6 +12,8 @@ export type SetupOutcome =
   | { status: "not_invited" }
   | { status: "verify_email" }
   | { status: "invited" }
+  | { status: "paused" }
+  | { status: "deletion_pending" }
   | { status: "ready"; profile: Profile; household: HouseholdDoc };
 
 let pendingDisplayName: string | null = null;
@@ -52,11 +54,17 @@ export async function loadHousehold(householdId: string): Promise<HouseholdDoc> 
   return household.data() as HouseholdDoc;
 }
 
-/** Loads profile and household (live listeners refresh them afterwards); null when the profile does not exist yet. */
-async function loadReady(uid: string): Promise<{ profile: Profile; household: HouseholdDoc } | null> {
+/** Loads profile and household (live listeners refresh them afterwards); null when the profile does not exist yet. A person waiting for deletion has no access to load. */
+async function loadReady(uid: string): Promise<{ profile: Profile; household: HouseholdDoc } | "deletion_pending" | null> {
   const profile = await readCachedFirst(doc(db, "users", uid));
   if (!profile.exists()) return null;
-  const p = profile.data() as Profile;
+  let p = profile.data() as Profile;
+  if (p.deletionRequestedAt) {
+    // The request may have been cancelled on another device since this copy was stored.
+    try { p = (await getDocFromServer(doc(db, "users", uid))).data() as Profile; } catch { /* offline: stays closed */ }
+    if (p?.deletionRequestedAt) return "deletion_pending";
+    if (!p) return null;
+  }
   try {
     return { profile: p, household: await loadHousehold(p.activeHouseholdId) };
   } catch (e) {
@@ -81,6 +89,7 @@ export async function refreshAuth(user: User): Promise<void> {
  */
 export async function runSetup(user: User): Promise<SetupOutcome> {
   const existing = await loadReady(user.uid);
+  if (existing === "deletion_pending") return { status: existing };
   if (existing) return { status: "ready", ...existing };
   if (readInvite() !== null) return { status: user.emailVerified ? "invited" : "verify_email" };
   const call = httpsCallable<BootstrapRequest, BootstrapResult>(functions, "bootstrapUser");
@@ -91,7 +100,7 @@ export async function runSetup(user: User): Promise<SetupOutcome> {
   });
   if (data.status !== "ready") return { status: data.status };
   const created = await loadReady(user.uid);
-  if (!created) throw new Error("setup incomplete");
+  if (!created || created === "deletion_pending") throw new Error("setup incomplete");
   pendingDisplayName = null;
   return { status: "ready", ...created };
 }

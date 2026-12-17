@@ -6,7 +6,7 @@ import { useSession } from "../session/SessionProvider";
 import { acceptInvite, previewInvite, switchHousehold } from "./householdsApi";
 import { clearInvite } from "./pendingInvite";
 
-type View = { status: "loading" } | { status: "failed" } | PreviewInviteResult;
+type View = { status: "loading" } | { status: "failed" } | { status: "paused" } | PreviewInviteResult;
 
 /**
  * An invitation waiting on this device: who invites and to which household, then join or not now. Shown to a person
@@ -34,7 +34,7 @@ export function InvitePage({ code }: { code: string }) {
   async function finish() {
     nav("/items", { replace: true });
     clearInvite();
-    if (session.status === "not_invited") await retrySetup();
+    if (session.status === "not_invited" || session.status === "paused") await retrySetup();
   }
   /** Runs one action at a time; a failure leaves the page as it was. */
   async function once(action: () => Promise<void>) {
@@ -64,6 +64,12 @@ export function InvitePage({ code }: { code: string }) {
       {view.status === "failed" && (
         <>
           <p role="alert">{t("sharing.invite.failed")}</p>
+          <div className="row"><button type="button" className="primary" onClick={load}>{t("sharing.invite.retry")}</button>{notNow}</div>
+        </>
+      )}
+      {view.status === "paused" && (
+        <>
+          <p role="alert">{t("sharing.invite.paused")}</p>
           <div className="row"><button type="button" className="primary" onClick={load}>{t("sharing.invite.retry")}</button>{notNow}</div>
         </>
       )}

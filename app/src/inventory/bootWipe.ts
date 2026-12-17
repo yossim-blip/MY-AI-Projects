@@ -37,6 +37,9 @@ export function localHouseholds(uid: string): string[] {
   return [...new Set(Object.keys(localStorage).filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length, k.lastIndexOf("."))))];
 }
 
+/** Whether anyone's inventory is on this device. */
+export const hasLocalInventory = (): boolean => Object.keys(localStorage).some((k) => k.startsWith("shelvx.sync."));
+
 /** Removes the sync cursors and per-user settings of this device. */
 export function clearUserStorage(): void {
   for (const key of Object.keys(localStorage)) if (USER_PREFIXES.some((p) => key.startsWith(p))) localStorage.removeItem(key);

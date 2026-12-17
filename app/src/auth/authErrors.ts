@@ -8,6 +8,7 @@ const KEYS: Record<string, string> = {
   "auth/cancelled-popup-request": "cancelled",
   "auth/network-request-failed": "network",
   "auth/too-many-requests": "tooMany",
+  "auth/user-disabled": "disabled",
 };
 
 /** Maps a Firebase Auth error code to a translation key; unknown codes become the generic message. */

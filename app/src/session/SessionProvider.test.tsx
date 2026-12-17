@@ -28,6 +28,7 @@ describe("SessionProvider", () => {
   const reload = vi.fn();
   beforeEach(() => {
     reload.mockClear();
+    localStorage.clear();
     Object.defineProperty(window, "location", { configurable: true, value: { ...window.location, reload } });
   });
 
@@ -36,6 +37,24 @@ describe("SessionProvider", () => {
     authCallback({ uid: "u1", email: "a@b.c" });
     authCallback(null);
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("wipes the device when the server ended the session, also when that happened while the app was closed", () => {
+    localStorage.clear();
+    render(<SessionProvider><div /></SessionProvider>);
+    authCallback(null);
+    expect(reload).not.toHaveBeenCalled(); // nobody was signed in and nothing is stored
+    authCallback({ uid: "u1", email: "a@b.c" });
+    authCallback(null);
+    expect(localStorage.getItem(WIPE_FLAG)).toBe("1");
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    localStorage.clear();
+    localStorage.setItem("shelvx.sync.u1.h1.items", "{}");
+    render(<SessionProvider><div /></SessionProvider>);
+    authCallback(null);
+    expect(localStorage.getItem(WIPE_FLAG)).toBe("1");
+    expect(reload).toHaveBeenCalledTimes(2);
   });
 
   it("tells push who is here at every start, so a session that ended elsewhere stops this device's alerts", () => {

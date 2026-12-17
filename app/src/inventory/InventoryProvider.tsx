@@ -3,6 +3,7 @@ import { collection, onSnapshot, type QueryDocumentSnapshot, type Timestamp } fr
 import { buildTree, todayIn, type ItemDoc, type LocationDoc, type LocationTree } from "@shelvx/shared";
 import { db } from "../firebase";
 import { useSession } from "../session/SessionProvider";
+import { reportFailure } from "../account/ErrorReporter";
 import { errorCode } from "../auth/authErrors";
 import { startSync } from "./sync";
 import type { WriteContext } from "./inventoryApi";
@@ -68,7 +69,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     return {
       loaded: allItems !== null && locations !== null && (synced || !navigator.onLine),
       items: live, trash, locations: locs, tree, today, pendingCount, writeError,
-      write: { uid, householdId: hid, onError: (e) => setWriteError(errorCode(e) || "unknown") },
+      write: { uid, householdId: hid, onError: (e) => { setWriteError(errorCode(e) || "unknown"); reportFailure(e); } },
       clearWriteError: () => setWriteError(null),
     };
   }, [uid, hid, allItems, locations, synced, today, writeError]);

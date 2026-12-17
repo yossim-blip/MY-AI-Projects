@@ -50,13 +50,18 @@
       "cancelled": "Sign-in was cancelled.",
       "network": "No connection. Check your network and try again.",
       "tooMany": "Too many attempts. Wait a moment and try again.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "disabled": "This account is suspended. Contact whoever invited you to ShelvX."
     },
     "verify": {
       "title": "Verify your email",
       "body": "We sent a verification link to {{email}}. Open it, then come back and continue.",
       "continue": "I verified, continue",
       "stillUnverified": "Your email is not verified yet. Open the link you received and try again."
+    },
+    "paused": {
+      "title": "Sign-up is paused",
+      "body": "ShelvX is not adding new people right now. Your place is kept for {{email}}. Please try again in a few days."
     }
   },
   "nav": {
@@ -307,7 +312,8 @@
       "network": "The connection was lost before the upload finished. Try again.",
       "denied": "You are not allowed to add files to this item.",
       "notAdded": "Not added: the item already has 5 documents, or you no longer have access to it.",
-      "unknown": "The upload failed. Try again."
+      "unknown": "The upload failed. Try again.",
+      "paused": "Adding files is paused for now. Everything you already have is still available."
     }
   },
   "sync": {
@@ -340,7 +346,8 @@
       "notice": "You have been invited to a shared household. Create an account or sign in to see the invitation.",
       "account": "You are signed in as {{email}}. This account will join.",
       "otherAccount": "Use another account",
-      "unsynced": "Some changes have not been sent yet. Wait until they are, then try again."
+      "unsynced": "Some changes have not been sent yet. Wait until they are, then try again.",
+      "paused": "ShelvX is not adding new people right now. Keep this link and try again in a few days."
     },
     "page": {
       "title": "Household and members",
@@ -367,7 +374,12 @@
       "done": {
         "removed": "{{name}} was removed.",
         "transferred": "{{name}} is now the owner."
-      }
+      },
+      "delete": "Delete household",
+      "deletionWaiting": "A request to delete this household is waiting for approval. Until then everything keeps working.",
+      "deletionCancel": "Cancel the request",
+      "deletionCancelled": "The request was cancelled.",
+      "deletionTooLate": "The request was already approved and can no longer be cancelled."
     },
     "invites": {
       "title": "Invitations",
@@ -424,5 +436,175 @@
     "unsupported": "This browser does not support notifications. You can still get emails.",
     "offline": "Connect to the internet to change notifications on this device.",
     "error": "That did not work. Try again."
+  },
+  "account": {
+    "link": "Delete account",
+    "password": "Password, to confirm it is you",
+    "google": "Confirm with Google",
+    "cancel": "Back",
+    "account": {
+      "title": "Delete account",
+      "submit": "Ask to delete my account",
+      "body": "Your account and your own household will be deleted for good, with its items, photos and receipts. Items you added to other households stay there.",
+      "after": "An administrator checks the request first. Until then you cannot use ShelvX, but you can sign in to cancel."
+    },
+    "household": {
+      "title": "Delete household",
+      "submit": "Ask to delete the household",
+      "body": "The household {{name}} will be deleted for good for all its members, with its items, photos and receipts.",
+      "after": "An administrator checks the request first. Until then everything keeps working, and you can cancel."
+    },
+    "mustTransfer": "You own a household with other members. Hand it over or remove them first, then try again.",
+    "toHousehold": "Household and members",
+    "error": "That did not work. Check your connection and try again.",
+    "offline": "This needs an internet connection.",
+    "pending": {
+      "title": "Your account is waiting to be deleted",
+      "body": "You asked to delete the account {{email}}. An administrator will approve it. You can still cancel and get everything back.",
+      "cancel": "Cancel and keep my account",
+      "tooLate": "The request was already approved and can no longer be cancelled."
+    }
+  },
+  "report": {
+    "title": "Report a problem",
+    "note": "What happened?",
+    "hint": "The report includes the screen, the app version and your device type. It does not include your items, unless you write about them here.",
+    "send": "Send report",
+    "sent": "Thank you. The report was sent.",
+    "tooMany": "You sent many reports today. Please try again tomorrow.",
+    "error": "The report was not sent. Check your connection and try again."
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "body": "Your saved items are safe. Reload to continue.",
+    "reload": "Reload"
+  },
+  "admin": {
+    "title": "Administration",
+    "link": "Administration",
+    "nav": {
+      "label": "Administration sections",
+      "users": "Users",
+      "beta": "Beta list",
+      "deletions": "Deletion requests",
+      "failures": "Problems",
+      "system": "System"
+    },
+    "error": "That did not work. Try again.",
+    "retry": "Try again",
+    "done": "Done.",
+    "yes": "Confirm",
+    "no": "Cancel",
+    "refresh": "Refresh",
+    "never": "Never",
+    "users": {
+      "search": "Email or user ID",
+      "submit": "Search",
+      "none": "No users found.",
+      "more": "Only the first 50 are shown. Search for a longer part of the address.",
+      "suspended": "Suspended",
+      "disabled": "Closed",
+      "admin": "Administrator",
+      "deletion": "Waiting for deletion",
+      "unverified": "Email not verified",
+      "uid": "User ID",
+      "created": "Joined",
+      "lastSignIn": "Last sign-in",
+      "households": "Households",
+      "items": "Items",
+      "bytes": "Files",
+      "suspend": "Suspend",
+      "suspendAsk": "Suspend {{email}}? They lose access at once, their devices are cleared, and changes that did not sync are lost.",
+      "unsuspend": "Release",
+      "unsuspendAsk": "Give {{email}} access again?",
+      "sendReset": "Send password reset",
+      "sendVerify": "Send verification email",
+      "result": {
+        "done": "Done.",
+        "is_admin": "An administrator cannot be suspended.",
+        "sent": "The email was sent.",
+        "failed": "The email was not sent.",
+        "no_password": "This account signs in with Google and has no password.",
+        "verified": "This email is already verified."
+      }
+    },
+    "beta": {
+      "email": "Email",
+      "add": "Add",
+      "remove": "Remove",
+      "removeNamed": "Remove {{email}}",
+      "removeAsk": "Remove {{email}} from the list? Someone who already joined keeps their account.",
+      "empty": "The list is empty.",
+      "invalid": "Enter a valid email address.",
+      "count": "Addresses: {{n}}"
+    },
+    "deletions": {
+      "empty": "No requests are waiting.",
+      "account": "Account",
+      "household": "Household",
+      "requested": "Requested {{date}}",
+      "due": "Handle by {{date}}",
+      "willDelete": "Households to delete include: items {{items}}, members {{members}}",
+      "approve": "Approve deletion",
+      "approveAsk": "Delete for good? This cannot be undone.",
+      "working": "Approved. The deletion is not finished yet and continues every hour.",
+      "problem": "Last problem: {{code}}",
+      "result": {
+        "completed": "Deleted.",
+        "approved": "Approved, but the deletion stopped halfway. It continues every hour.",
+        "cancelled": "The request was cancelled meanwhile.",
+        "own_account": "Another administrator has to approve your own account."
+      }
+    },
+    "failures": {
+      "reports": "Reports from the app",
+      "noReports": "No open reports.",
+      "resolve": "Close report",
+      "messages": "Messages that were not sent",
+      "noMessages": "No failed messages.",
+      "retry": "Send again",
+      "interrupted": "May have been sent already",
+      "sent": "Sent, or no longer needed.",
+      "failed": "It failed again.",
+      "lastRun": "Warranty alerts",
+      "ranAt": "Last run {{date}}: sent {{sent}}, failed {{failed}}",
+      "noRun": "Has not run yet.",
+      "run": "Run now",
+      "runHint": "New alerts go out only between 09:00 and 12:00 in each household's time zone. Waiting messages are sent now.",
+      "email": "Email",
+      "push": "Notification",
+      "user": "User"
+    },
+    "system": {
+      "users": "Users",
+      "households": "Households",
+      "storage": "Stored files",
+      "storageValue": "{{size}} in {{files}} files, measured {{date}}",
+      "noStorage": "Not measured yet.",
+      "measure": "Measure now",
+      "savings": "Savings mode",
+      "savingsHint": "Stops uploads and new people to keep costs down. Everything people already have stays available.",
+      "savingsOn": "Turn on savings mode",
+      "savingsOff": "Turn off savings mode",
+      "isOn": "On",
+      "isOff": "Off",
+      "audit": "Activity log",
+      "noAudit": "No activity yet.",
+      "action": {
+        "user": "Viewed user",
+        "suspend": "Suspended user",
+        "unsuspend": "Released user",
+        "sendReset": "Sent password reset",
+        "sendVerify": "Sent verification email",
+        "allow": "Added to beta list",
+        "disallow": "Removed from beta list",
+        "approve": "Approved deletion",
+        "resolve": "Closed report",
+        "retry": "Sent message again",
+        "runAlerts": "Ran alerts",
+        "setSavings": "Changed savings mode",
+        "measure": "Measured storage"
+      }
+    }
   }
 }

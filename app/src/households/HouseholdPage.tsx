@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
+import { cancelDeletion } from "../account/accountApi";
 import { errorCode } from "../auth/authErrors";
 import { useSession } from "../session/SessionProvider";
 import { useOnline } from "../shell/useOnline";
@@ -20,6 +22,7 @@ export function HouseholdPage() {
   const [members, setMembers] = useState<MemberRow[] | null>(null);
   const [asking, setAsking] = useState<Asking | null>(null);
   const [busy, setBusy] = useState(false);
+  const [kept, setKept] = useState(false);
   const [left, setLeft] = useState(false);
   const [done, setDone] = useState<Message | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +55,15 @@ export function HouseholdPage() {
     } finally { setBusy(false); setAsking(null); }
   }
 
+  async function keepHousehold() {
+    if (!householdId) return;
+    setBusy(true); setDone(null); setError(null);
+    try {
+      if ((await cancelDeletion({ type: "household", householdId })).status === "cancelled") setKept(true);
+      else setError("sharing.page.deletionTooLate");
+    } catch { setError("sharing.page.error"); } finally { setBusy(false); }
+  }
+
   const confirmation = (a: Asking) => (
     <div role="group" aria-label={t(`sharing.page.${a.action}Confirm`, { name: a.name })} className={`stack ${styles.confirm}`}>
       <p>{t(`sharing.page.${a.action}Confirm`, { name: a.name })}</p>
@@ -67,6 +79,13 @@ export function HouseholdPage() {
       <h1>{t("sharing.page.title")}</h1>
       <p><strong dir="auto">{household.name}</strong></p>
       {!online && <p role="status" className="badge warn">{t("sharing.page.offline")}</p>}
+      {household.deletionRequestedAt && !kept && (
+        <div className="panel stack">
+          <p>{t("sharing.page.deletionWaiting")}</p>
+          {isOwner && <button type="button" disabled={blocked} onClick={() => void keepHousehold()}>{t("sharing.page.deletionCancel")}</button>}
+        </div>
+      )}
+      {kept && <p role="status">{t("sharing.page.deletionCancelled")}</p>}
       <h2>{t("sharing.page.members")}</h2>
       {members === null && !error && <p role="status">{t("app.loading")}</p>}
       <ul className={styles.list} aria-label={t("sharing.page.members")}>
@@ -96,6 +115,7 @@ export function HouseholdPage() {
       {error && <p role="alert">{t(error)}</p>}
       {isOwner && <InvitesSection householdId={householdId} disabled={!online} />}
       {isOwner && (members?.length ?? 0) > 1 && <p className="muted">{t("sharing.page.leaveOwner")}</p>}
+      {isOwner && !household.deletionRequestedAt && <p><Link to="/delete-household">{t("sharing.page.delete")}</Link></p>}
       {!isOwner && (asking?.action === "leave" ? <div className="panel">{confirmation(asking)}</div> : (
         <button type="button" disabled={blocked} onClick={() => ask({ action: "leave", uid, name: household.name })}>{t("sharing.page.leave")}</button>
       ))}

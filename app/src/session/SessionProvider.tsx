@@ -3,13 +3,13 @@ import { onAuthStateChanged, signOut as fbSignOut, type User } from "firebase/au
 import { auth } from "../firebase";
 import { setLocale } from "../i18n";
 import { dropForeignPush, refreshPush, unsubscribeDevice } from "../alerts/pushClient";
-import { armWipe, disarmWipe } from "../inventory/bootWipe";
+import { armWipe, disarmWipe, hasLocalInventory } from "../inventory/bootWipe";
 import { hasPendingChanges, wipeLocalData } from "../inventory/localData";
 import { loadHousehold, refreshAuth, runSetup, watchReady, type HouseholdDoc, type Profile } from "./bootstrapClient";
 
 export type Session =
   | { status: "loading" } | { status: "signed_out" }
-  | { status: "not_invited"; email: string } | { status: "verify_email"; email: string; stillUnverified: boolean } | { status: "invited"; email: string } | { status: "setup_error" }
+  | { status: "not_invited"; email: string } | { status: "verify_email"; email: string; stillUnverified: boolean } | { status: "invited"; email: string } | { status: "paused"; email: string } | { status: "deletion_pending"; email: string } | { status: "setup_error" }
   | { status: "ready"; uid: string; email: string; emailVerified: boolean; profile: Profile; household: HouseholdDoc };
 
 interface SessionApi { session: Session; retrySetup(): Promise<void>; 
@@ -51,8 +51,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => onAuthStateChanged(auth, (user) => {
     const hadUser = userRef.current !== null;
     userRef.current = user;
-    // Signing out in another tab wipes the shared device cache, which terminates this tab's Firestore client; reload to start clean.
-    if (!user && hadUser && !signingOut.current) { window.location.reload(); return; }
+    // Signed out in another tab, or by the server (suspended or deleted account), possibly while the app was closed.
+    // Either way this device must hold nothing of that person: the wipe runs at the next start.
+    if (!user && !signingOut.current && (hadUser || hasLocalInventory())) { armWipe(); window.location.reload(); return; }
     void dropForeignPush(user?.uid ?? null);
     if (!user) setSession({ status: "signed_out" });
     else void setup(user);

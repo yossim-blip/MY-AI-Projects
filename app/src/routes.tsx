@@ -1,4 +1,8 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
+import { DeletePage } from "./account/DeletePage";
+import { ReportPage } from "./account/ReportPage";
+import { useIsAdmin } from "./admin/useIsAdmin";
 import { ResetPasswordPage } from "./auth/ResetPasswordPage";
 import { SignInPage } from "./auth/SignInPage";
 import { SignUpPage } from "./auth/SignUpPage";
@@ -15,6 +19,15 @@ import { ItemPage } from "./items/ItemPage";
 import { ItemsPage } from "./items/ItemsPage";
 import { TrashPage } from "./items/TrashPage";
 import { LocationsPage } from "./locations/LocationsPage";
+
+/** Loaded only by administrators. */
+const AdminPage = lazy(() => import("./admin/AdminPage"));
+/** The administration screens, or the items page for anyone else. The server checks every action by itself. */
+function AdminRoute() {
+  const admin = useIsAdmin();
+  if (admin === null) return null;
+  return admin ? <Suspense fallback={null}><AdminPage /></Suspense> : <Navigate to="/items" replace />;
+}
 
 /** Routes for signed-out visitors; everything else goes to /sign-in. */
 export function SignedOutRoutes() {
@@ -51,6 +64,10 @@ export function SignedInRoutes() {
         <Route path="/warranty" element={<WarrantyPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/household" element={<HouseholdPage />} />
+        <Route path="/delete-account" element={<DeletePage type="account" />} />
+        <Route path="/delete-household" element={<DeletePage type="household" />} />
+        <Route path="/report" element={<ReportPage />} />
+        <Route path="/admin/*" element={<AdminRoute />} />
         <Route path="*" element={<Navigate to="/items" replace />} />
       </Route>
     </Routes>

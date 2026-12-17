@@ -10,7 +10,7 @@ import { getLocale } from "../i18n";
 import { displayNameFor, refreshAuth, setPendingDisplayName } from "../session/bootstrapClient";
 
 export type MemberRow = Member<Timestamp>;
-/** Leaving waits this long for unsynced changes to reach the server before giving up. */
+/** Losing access waits this long for unsynced changes to reach the server before giving up. */
 const PENDING_WRITES_TIMEOUT_MS = 10_000;
 
 const call = async <I, O>(name: string, input: I): Promise<O> => (await httpsCallable<I, O>(functions, name)(input)).data;
@@ -57,12 +57,17 @@ export const removeMember = (householdId: string, uid: string) => call<object, u
 /** Hands the household to another member (owner). */
 export const transferOwnership = (householdId: string, uid: string) => call<object, TransferResult>("transferOwnership", { householdId, uid });
 
-/** Leaves a household, after unsynced changes reached the server (it would refuse them afterwards). */
-export async function leaveHousehold(householdId: string): Promise<LeaveResult> {
+/** Waits until unsynced changes reached the server. Throws "pending writes" when that takes too long. */
+export async function flushWrites(): Promise<void> {
   let timer: ReturnType<typeof setTimeout>;
   await Promise.race([
     waitForPendingWrites(db),
     new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("pending writes")), PENDING_WRITES_TIMEOUT_MS); }),
   ]).finally(() => clearTimeout(timer));
+}
+
+/** Leaves a household, after unsynced changes reached the server (it would refuse them afterwards). */
+export async function leaveHousehold(householdId: string): Promise<LeaveResult> {
+  await flushWrites();
   return call<object, LeaveResult>("leaveHousehold", { householdId });
 }

@@ -4,7 +4,7 @@
  * random id and never overwritten, so a cached copy can never be stale. `getDownloadURL` is never used: its link
  * keeps working for anyone who has it, even after a member leaves the household.
  */
-import { arrayRemove, arrayUnion, doc, serverTimestamp, updateDoc } from "firebase/firestore";
+import { arrayRemove, arrayUnion, doc, getDoc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { deleteObject, getBlob, ref as storageRef, uploadBytesResumable } from "firebase/storage";
 import { itemFilePath, type FileRef } from "@shelvx/shared";
 import { errorCode } from "../auth/authErrors";
@@ -30,6 +30,14 @@ function fileErrorCode(e: unknown): FileErrorCode {
   }
 }
 
+/** A refusal may come from savings mode: asked only then, so that normal use costs no extra read. */
+async function refusal(e: unknown): Promise<FileError> {
+  const code = fileErrorCode(e);
+  if (code !== "denied") return new FileError(code);
+  try { return new FileError((await getDoc(doc(db, "config/app"))).get("savings") === true ? "paused" : "denied"); }
+  catch { return new FileError("denied"); }
+}
+
 /** Uploads a prepared file under a new id. Rejects with a `FileError`; going offline cancels the upload at once. */
 function upload(ctx: WriteContext, itemId: string, file: PreparedFile, onProgress: (fraction: number) => void): Promise<FileRef> {
   if (!navigator.onLine) return Promise.reject(new FileError("network"));
@@ -45,7 +53,7 @@ function upload(ctx: WriteContext, itemId: string, file: PreparedFile, onProgres
     watch();
     task.on("state_changed",
       (s) => { watch(); onProgress(s.bytesTransferred / s.totalBytes); },
-      (e) => finish(() => reject(new FileError(fileErrorCode(e)))),
+      (e) => finish(() => void refusal(e).then(reject)),
       () => finish(() => resolve({ path, contentType: file.contentType, size: file.blob.size, originalName: file.originalName })));
   });
 }

@@ -3,7 +3,7 @@ import type { FileRef } from "@shelvx/shared";
 import { FileError } from "./prepareFile";
 
 type Cb = (s: { bytesTransferred: number; totalBytes: number }) => void;
-const m = vi.hoisted(() => ({ upload: vi.fn(), del: vi.fn(), getBlob: vi.fn(), updateDoc: vi.fn(), order: [] as string[] }));
+const m = vi.hoisted(() => ({ upload: vi.fn(), del: vi.fn(), getBlob: vi.fn(), updateDoc: vi.fn(), getDoc: vi.fn(), order: [] as string[] }));
 vi.mock("../firebase", () => ({ db: {}, storage: {} }));
 vi.mock("firebase/storage", () => ({
   ref: (_s: unknown, path: string) => ({ fullPath: path }),
@@ -13,7 +13,7 @@ vi.mock("firebase/firestore", () => ({
   doc: (_d: unknown, path: string) => ({ path }),
   serverTimestamp: () => "SERVER_TIME",
   arrayUnion: (v: unknown) => ({ arrayUnion: v }), arrayRemove: (v: unknown) => ({ arrayRemove: v }),
-  updateDoc: m.updateDoc,
+  updateDoc: m.updateDoc, getDoc: m.getDoc,
 }));
 import { READ_TIMEOUT_MS, UPLOAD_STALL_MS, addDocument, readFile, removeDocument, removePhoto, setPhoto } from "./filesApi";
 
@@ -127,6 +127,15 @@ describe("documents", () => {
 });
 
 describe("upload failures", () => {
+  test("a refusal in savings mode says that uploads are paused", async () => {
+    for (const [savings, code] of [[true, "paused"], [false, "denied"]] as const) {
+      m.upload.mockImplementation(() => failTask("storage/unauthorized"));
+      m.getDoc.mockResolvedValue({ get: () => savings });
+      await expect(setPhoto(ctx, "i1", null, prepared, () => {})).rejects.toMatchObject({ code });
+    }
+    m.getDoc.mockRejectedValue(new Error("offline"));
+    await expect(setPhoto(ctx, "i1", null, prepared, () => {})).rejects.toMatchObject({ code: "denied" });
+  });
   test.each([["storage/unauthorized", "denied"], ["storage/retry-limit-exceeded", "network"], ["storage/unknown", "unknown"]])(
     "%s rejects with '%s' and the item is not written", async (storageCode, want) => {
       m.upload.mockReturnValue(failTask(storageCode));
