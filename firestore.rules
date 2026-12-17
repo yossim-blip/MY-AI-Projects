@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// ShelvX Stage 1-2. Default deny; every path below is an explicit exception.
+// ShelvX Stage 1-3. Default deny; every path below is an explicit exception.
 // Clients never create users/households/members or touch allowlist: the
 // `bootstrapUser` function (Admin SDK) does that.
 service cloud.firestore {
@@ -56,10 +56,33 @@ service cloud.firestore {
         && d.category in ['tools', 'electronics', 'appliances', 'garden', 'home', 'furniture', 'sports', 'automotive', 'other']
         && idOk(d.locationId) && textMax(d.brand, 80) && textMax(d.model, 80) && tagsOk(d.tags)
         && dateOrNull(d.purchaseDate) && dateOrNull(d.warrantyExpiresOn)
-        && d.photo == null && d.documents == []
         && d.createdBy is string && d.updatedBy == request.auth.uid
         && d.updatedAt == request.time;
     }
+    // ---- Files (Stage 3). Limits mirror FILE_LIMITS in shared/src/files.ts. ----
+    // A FileRef points at a file of this very item: households/{hid}/items/{id}/{fileId}.
+    // The path is split once: the rules engine stops at 1,000 expressions per request, and five of these run per edit.
+    function fileRefOk(f, hid, id, types) {
+      let p = f.path.split('/');
+      return f is map
+        && f.keys().hasOnly(['path', 'contentType', 'size', 'originalName'])
+        && f.keys().hasAll(['path', 'contentType', 'size', 'originalName'])
+        && p.size() == 5 && p[0:4] == ['households', hid, 'items', id] && idOk(p[4])
+        && f.contentType in types
+        && f.size is int && f.size >= 1 && f.size <= 10485760
+        && f.originalName is string && f.originalName.size() >= 1 && f.originalName.size() <= 200;
+    }
+    function photoOk(p, hid, id) { return p == null || fileRefOk(p, hid, id, ['image/jpeg', 'image/png', 'image/webp']); }
+    // Documents change one at a time, the way arrayUnion (appends) and arrayRemove behave. Only the new entry is
+    // validated: validating all five on every edit exceeds the 1,000-expression limit. Older entries were
+    // validated when they were added.
+    function documentsOk(n, o, hid, id) {
+      return n == o
+        || (n is list && n.size() == o.size() + 1 && n.size() <= 5 && (o.size() == 0 || n[0:o.size()] == o)
+            && fileRefOk(n[o.size()], hid, id, ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']))
+        || (n is list && n.size() == o.size() - 1 && n.hasOnly(o));
+    }
+
     function locationShapeOk(d, id) {
       return d.keys().hasOnly(['name', 'kind', 'parentId', 'createdAt', 'updatedAt', 'deletedAt'])
         && d.keys().hasAll(['name', 'kind', 'parentId', 'createdAt', 'updatedAt', 'deletedAt'])
@@ -107,11 +130,14 @@ service cloud.firestore {
         allow read: if isMember(hid);
         allow create: if isMember(hid)
           && itemShapeOk(request.resource.data)
+          && request.resource.data.photo == null && request.resource.data.documents == []
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt == request.time
           && request.resource.data.deletedAt == null;
         allow update: if isMember(hid)
           && itemShapeOk(request.resource.data)
+          && (request.resource.data.photo == resource.data.photo || photoOk(request.resource.data.photo, hid, id))
+          && (documentsOk(request.resource.data.documents, resource.data.documents, hid, id))
           && request.resource.data.createdBy == resource.data.createdBy
           && request.resource.data.createdAt == resource.data.createdAt
           && (request.resource.data.deletedAt == resource.data.deletedAt

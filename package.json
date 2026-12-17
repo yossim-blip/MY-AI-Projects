@@ -12,10 +12,10 @@
     "dev": "node scripts/dev.mjs",
     "typecheck": "tsc -p shared --noEmit && tsc -p functions --noEmit && tsc -p app --noEmit && tsc -p e2e --noEmit",
     "test": "node --test scripts/java-env.test.mjs scripts/demo-data.test.mjs && npm test --workspaces --if-present",
-    "test:rules": "node scripts/with-java.mjs firebase emulators:exec --only firestore --project demo-shelvx \"vitest run -c vitest.rules.config.ts\"",
-    "test:functions": "node scripts/with-java.mjs firebase emulators:exec --only firestore --project demo-shelvx \"vitest run -c vitest.functions.config.ts\"",
+    "test:rules": "node scripts/with-java.mjs firebase emulators:exec --only firestore,storage --project demo-shelvx \"vitest run -c vitest.rules.config.ts\"",
+    "test:functions": "node scripts/with-java.mjs firebase emulators:exec --only firestore,storage --project demo-shelvx \"vitest run -c vitest.functions.config.ts\"",
     "build": "npm run build -w @shelvx/functions && npm run build -w app",
-    "test:e2e": "npm run build -w @shelvx/functions && node scripts/with-java.mjs firebase emulators:exec --only auth,firestore,functions --project demo-shelvx \"playwright test\"",
+    "test:e2e": "npm run build -w @shelvx/functions && node scripts/with-java.mjs firebase emulators:exec --only auth,firestore,functions,storage --project demo-shelvx \"playwright test\"",
     "check": "npm run typecheck && npm test && npm run test:rules && npm run test:functions && npm run build && npm run test:e2e",
     "invite": "node scripts/invite.mjs",
     "demo": "node scripts/demo-data.mjs"

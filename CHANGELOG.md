@@ -25,3 +25,6 @@
 - Docs/polish: every new page inspected at phone, tablet and desktop in Hebrew and English; names use `<bdi>` so alignment follows the UI direction.
 - Stage 2 review fixes: a surviving sync cursor is trusted only while the device cache holds documents (otherwise the full sync runs and the UI waits, no empty-inventory flash); the count check retries when the connection returns; signing out in one tab reloads other open tabs.
 - Stage 2 minors: search folds hyphens/maqaf/slashes and ignores quotes, geresh and direction marks; write errors are translated by Firebase code; Settings saves offline without waiting ("saved on this device") and restores on later rejection; sign-out also checks pending profile/household writes and arms the wipe flag before signing out; demo data is stamped now; clearer message when a location cannot be deleted because of a hidden cycle; Restore buttons name their item, ItemForm location error linked; location edits send only changed fields.
+
+## Unreleased (Stage 3: Files)
+- Task 1: Cloud Storage emulator and `storage.rules` (members only, create-once files, JPEG/PNG/WebP/PDF up to 10 MB, no listing); Firestore rules validate `photo` and `documents` (one document added or removed per write, paths must belong to the item); rules tests for both.

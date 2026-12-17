@@ -16,6 +16,7 @@ alerts come in later stages (see `docs/superpowers/plans/2026-12-17-shelvx-roadm
   Project scripts add Java to PATH for their own process only. They look in `SHELVX_JAVA_HOME`, then
   `JAVA_HOME`, then `~/tools/jdk-21` (a portable install). Nothing is changed system-wide.
 - Playwright's Chromium for end-to-end tests: `npx playwright install chromium`.
+- Storage emulator rules runtime (53 MB, one-time download into `~/.cache/firebase/emulators`): `npx firebase setup:emulators:storage`.
 
 ### Corporate proxy (TLS inspection)
 
@@ -32,12 +33,12 @@ Never disable certificate verification.
 | Command | What it does |
 |---|---|
 | `npm install` | Install all workspaces |
-| `npm run dev` | Build functions, start Auth/Firestore/Functions emulators and the app at http://localhost:5173. Local accounts and data are kept in `.emulator-data/` (git-ignored) and restored on the next start. Stop with Ctrl+C (it exports on exit); delete the folder to reset |
+| `npm run dev` | Build functions, start Auth/Firestore/Functions/Storage emulators and the app at http://localhost:5173. Local accounts and data are kept in `.emulator-data/` (git-ignored) and restored on the next start. Stop with Ctrl+C (it exports on exit); delete the folder to reset |
 | `npm run invite -- you@example.com` | Add an email to the allowlist of the running emulators |
 | `npm run demo -- you@example.com` | Add Hebrew and English sample locations and 40 items (varied warranty dates) to an existing local user. Refuses to run outside the `demo-shelvx` emulators; running it twice updates instead of duplicating |
 | `npm run typecheck` | TypeScript checks for every workspace |
 | `npm test` | Unit tests (scripts, shared, app) |
-| `npm run test:rules` | Firestore security rules tests on the emulator |
+| `npm run test:rules` | Firestore and Cloud Storage security rules tests on the emulators |
 | `npm run test:functions` | `bootstrapUser`, `deleteLocation` and purge tests on the emulator |
 | `npm run build` | Build functions and the app |
 | `npm run test:e2e` | Playwright against emulators and the production build: 3 screen sizes x Hebrew/English (includes offline, sync and sign-out) |

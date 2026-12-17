@@ -14,7 +14,7 @@ if (build.status !== 0) process.exit(build.status ?? 1);
 
 const run = (cmd, args, env) => spawn(cmd, args.map(quote), { stdio: "inherit", env, shell });
 const emulators = run("firebase", [
-  "emulators:start", "--only", "auth,firestore,functions", "--project", "demo-shelvx",
+  "emulators:start", "--only", "auth,firestore,functions,storage", "--project", "demo-shelvx",
   ...(existsSync(DATA_DIR) ? ["--import", DATA_DIR] : []), "--export-on-exit", DATA_DIR,
 ], javaEnv());
 const children = [emulators, run("npm", ["run", "dev", "-w", "app"], process.env)];

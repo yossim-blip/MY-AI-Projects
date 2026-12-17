@@ -16,6 +16,9 @@
     "singleProjectMode": true,
     "functions": {
       "port": 5001
+    },
+    "storage": {
+      "port": 9199
     }
   },
   "functions": {
@@ -28,5 +31,8 @@
       "build.mjs",
       "tsconfig.json"
     ]
+  },
+  "storage": {
+    "rules": "storage.rules"
   }
 }
