@@ -2,9 +2,10 @@ import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let authCallback: (u: unknown) => void = () => {};
+const fbSignOut = vi.hoisted(() => vi.fn());
 vi.mock("firebase/auth", () => ({
   onAuthStateChanged: (_a: unknown, cb: (u: unknown) => void) => { authCallback = cb; return () => {}; },
-  signOut: vi.fn(),
+  signOut: fbSignOut,
 }));
 vi.mock("../firebase", () => ({ auth: {} }));
 vi.mock("../i18n", () => ({ setLocale: vi.fn() }));
@@ -14,7 +15,8 @@ vi.mock("./bootstrapClient", () => ({
   runSetup: vi.fn(() => new Promise(() => {})), // setup never finishes: only auth transitions matter here
 }));
 
-import { SessionProvider } from "./SessionProvider";
+import { SessionProvider, useSession } from "./SessionProvider";
+import { WIPE_FLAG } from "../inventory/bootWipe";
 
 describe("SessionProvider", () => {
   const reload = vi.fn();
@@ -28,6 +30,26 @@ describe("SessionProvider", () => {
     authCallback({ uid: "u1", email: "a@b.c" });
     authCallback(null);
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  describe("signOut", () => {
+    let signOut: ReturnType<typeof useSession>["signOut"];
+    const Probe = () => { signOut = useSession().signOut; return null; };
+    beforeEach(() => { localStorage.clear(); fbSignOut.mockReset(); });
+
+    it("arms the wipe flag before signing out, so closing the app midway cannot leave data behind", async () => {
+      let flagDuringSignOut: string | null = null;
+      fbSignOut.mockImplementation(async () => { flagDuringSignOut = localStorage.getItem(WIPE_FLAG); });
+      render(<SessionProvider><Probe /></SessionProvider>);
+      await signOut({ discardPending: true });
+      expect(flagDuringSignOut).toBe("1");
+    });
+    it("withdraws the flag and still lets the user try again when sign-out fails", async () => {
+      fbSignOut.mockRejectedValue(new Error("network"));
+      render(<SessionProvider><Probe /></SessionProvider>);
+      await expect(signOut({ discardPending: true })).rejects.toThrow("network");
+      expect(localStorage.getItem(WIPE_FLAG)).toBeNull();
+    });
   });
 
   it("does not reload on first load without a user", () => {

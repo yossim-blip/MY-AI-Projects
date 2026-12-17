@@ -3,6 +3,10 @@
  * its IndexedDB database.
  */
 export const WIPE_FLAG = "shelvx.wipe";
+/** Marks this device as to be wiped at the next start, in case the app is closed before the wipe completes. */
+export const armWipe = () => localStorage.setItem(WIPE_FLAG, "1");
+/** Withdraws `armWipe` (sign-out failed, so nothing is to be wiped). */
+export const disarmWipe = () => localStorage.removeItem(WIPE_FLAG);
 /** localStorage prefixes that belong to the signed-in user; `shelvx.locale` is kept on purpose. */
 const USER_PREFIXES = ["shelvx.sync.", "shelvx.user."];
 

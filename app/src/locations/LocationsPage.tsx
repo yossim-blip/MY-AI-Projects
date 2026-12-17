@@ -57,7 +57,7 @@ export function LocationsPage() {
     setBusy(true);
     try {
       const status = await deleteLocation(householdId, lid);
-      if (status === "not_empty") setMessage("locations.notEmpty");
+      if (status === "not_empty") setMessage("locations.notEmptyHidden"); // this device saw it empty, so contents exist that it does not show
       else { const parent = tree.parentOf(lid); navigate(parent ? `/locations/${parent}` : "/locations"); }
     } catch { setMessage("locations.deleteFailed"); }
     finally { setBusy(false); }

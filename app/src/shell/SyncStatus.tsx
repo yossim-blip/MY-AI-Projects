@@ -2,6 +2,10 @@ import { useTranslation } from "react-i18next";
 import { useClearWriteError, useInventory } from "../inventory/InventoryProvider";
 import { useOnline } from "./useOnline";
 
+const WRITE_ERROR_KEYS: Record<string, string> = {
+  "permission-denied": "sync.errorPermission", "not-found": "sync.errorNotFound",
+};
+
 /**
  * Offline and sync indicator. Shows nothing when online and fully synced. A rejected write appears as a
  * dismissible alert naming the problem, because the write itself was accepted on screen long before.
@@ -23,7 +27,7 @@ export function SyncStatus() {
       )}
       {writeError && (
         <div role="alert" className="row" style={{ alignItems: "center", justifyContent: "space-between" }}>
-          <span>{t("sync.error", { message: writeError })}</span>
+          <span>{t(WRITE_ERROR_KEYS[writeError] ?? "sync.error")}</span>
           <button type="button" onClick={clear}>{t("sync.dismiss")}</button>
         </div>
       )}

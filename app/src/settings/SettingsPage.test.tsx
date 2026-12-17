@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -106,6 +106,36 @@ describe("SettingsPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await userEvent.click(screen.getByRole("button", { name: "Sign out and discard" }));
     expect(m.signOut).toHaveBeenLastCalledWith({ discardPending: true });
+  });
+
+  describe("while offline", () => {
+    beforeEach(() => { vi.spyOn(navigator, "onLine", "get").mockReturnValue(false); });
+    afterEach(() => { vi.restoreAllMocks(); });
+
+    test("a change that never settles is reported at once as saved on this device, not as saved", async () => {
+      m.api.saveMarketingOptIn.mockReturnValue(new Promise(() => {}));
+      render(<MemoryRouter><SettingsPage /></MemoryRouter>);
+      await userEvent.click(screen.getByRole("switch"));
+      expect(await screen.findByRole("status")).toHaveTextContent("Saved on this device");
+      expect(screen.getByRole("switch")).toBeChecked();
+    });
+    test("a later rejection restores the old value and shows an alert", async () => {
+      let reject: (e: Error) => void = () => {};
+      m.api.saveMarketingOptIn.mockReturnValue(new Promise((_, r) => { reject = r; }));
+      render(<MemoryRouter><SettingsPage /></MemoryRouter>);
+      await userEvent.click(screen.getByRole("switch"));
+      await screen.findByRole("status");
+      reject(new Error("denied"));
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(screen.getByRole("switch")).not.toBeChecked();
+    });
+    test("a language change offline shows the local-save message without waiting", async () => {
+      m.api.saveLocale.mockReturnValue(new Promise(() => {}));
+      render(<MemoryRouter><SettingsPage /></MemoryRouter>);
+      await userEvent.selectOptions(screen.getByLabelText("Language"), "he");
+      expect(await screen.findByRole("status")).toBeInTheDocument();
+      expect(document.documentElement).toHaveAttribute("dir", "rtl");
+    });
   });
 
   test("a failed language save returns to the previous language and shows an alert", async () => {

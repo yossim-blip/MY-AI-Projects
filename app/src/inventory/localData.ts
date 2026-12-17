@@ -1,17 +1,19 @@
 /** Device-local inventory data: pending-change check and the wipe done at sign-out. */
-import { clearIndexedDbPersistence, collection, getDocsFromCache, terminate } from "firebase/firestore";
+import { clearIndexedDbPersistence, collection, doc, getDocFromCache, getDocsFromCache, terminate } from "firebase/firestore";
 import { db } from "../firebase";
 import { WIPE_FLAG, clearUserStorage } from "./bootWipe";
 
-/** True when items or locations of the household still have writes the server has not accepted. */
-export async function hasPendingChanges(householdId: string): Promise<boolean> {
-  try {
-    for (const name of ["items", "locations"]) {
-      const snap = await getDocsFromCache(collection(db, `households/${householdId}/${name}`));
-      if (snap.docs.some((d) => d.metadata.hasPendingWrites)) return true;
-    }
-  } catch { /* cache unavailable: nothing can be pending in it */ }
-  return false;
+/**
+ * True when items or locations of the household, or the user's profile or household document (settings),
+ * still have writes the server has not accepted.
+ */
+export async function hasPendingChanges(householdId: string, uid: string): Promise<boolean> {
+  // An unavailable cache or a document that is not cached cannot have pending writes.
+  const pendingDoc = (path: string) => getDocFromCache(doc(db, path)).then((d) => d.metadata.hasPendingWrites, () => false);
+  const pendingColl = (name: string) => getDocsFromCache(collection(db, `households/${householdId}/${name}`))
+    .then((s) => s.docs.some((d) => d.metadata.hasPendingWrites), () => false);
+  const found = await Promise.all([pendingColl("items"), pendingColl("locations"), pendingDoc(`users/${uid}`), pendingDoc(`households/${householdId}`)]);
+  return found.some(Boolean);
 }
 
 /**

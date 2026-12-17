@@ -6,6 +6,16 @@ import { getLocale, setLocale } from "../i18n";
 import { useSession } from "../session/SessionProvider";
 import { renameHousehold, saveLocale, saveMarketingOptIn } from "./settingsApi";
 
+/**
+ * Online, waits for the server to confirm. Offline the write only settles after reconnecting, so it is not awaited:
+ * it is reported as saved on this device, and `onRejected` runs if the server later refuses it.
+ */
+async function persist(write: Promise<void>, onRejected: () => void): Promise<"server" | "device"> {
+  if (navigator.onLine) { await write; return "server"; }
+  write.catch(onRejected);
+  return "device";
+}
+
 /** Settings: language, marketing consent, household name and sign-out. */
 export function SettingsPage() {
   const { t } = useTranslation();
@@ -14,7 +24,7 @@ export function SettingsPage() {
   const [consent, setConsent] = useState(ready?.profile.marketingOptIn.granted ?? false);
   const [name, setName] = useState(ready?.household.name ?? "");
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<false | "server" | "device">(false);
   const [warnSignOut, setWarnSignOut] = useState(false);
   const serverConsent = ready?.profile.marketingOptIn.granted;
   const serverName = ready?.household.name;
@@ -28,15 +38,17 @@ export function SettingsPage() {
     setError(null); setSaved(false);
     const previous = getLocale();
     await setLocale(value);
-    try { await saveLocale(ready.uid, value); setSaved(true); }
-    catch { await setLocale(previous); setError("settings.error.save"); } // show the saved language again, not the unsaved one
+    const revert = () => { setSaved(false); void setLocale(previous); setError("settings.error.save"); }; // show the saved language again
+    try { setSaved(await persist(saveLocale(ready.uid, value), revert)); }
+    catch { revert(); }
   }
 
   async function onConsent(next: boolean) {
     if (!ready) return;
     setError(null); setSaved(false); setConsent(next);
-    try { await saveMarketingOptIn(ready.uid, next); setSaved(true); }
-    catch { setConsent(!next); setError("settings.error.save"); }
+    const revert = () => { setSaved(false); setConsent(!next); setError("settings.error.save"); };
+    try { setSaved(await persist(saveMarketingOptIn(ready.uid, next), revert)); }
+    catch { revert(); }
   }
 
   async function onRename(e: FormEvent) {
@@ -46,7 +58,8 @@ export function SettingsPage() {
     setSaved(false);
     if (trimmed.length < 1 || trimmed.length > 80) { setError("settings.error.nameRequired"); return; }
     setError(null);
-    try { await renameHousehold(ready.profile.activeHouseholdId, trimmed); setSaved(true); }
+    const revert = () => { setSaved(false); setName(serverName ?? ""); setError("settings.error.save"); };
+    try { setSaved(await persist(renameHousehold(ready.profile.activeHouseholdId, trimmed), revert)); }
     catch { setError("settings.error.save"); }
   }
 
@@ -70,7 +83,7 @@ export function SettingsPage() {
         <input id="st-consent" type="checkbox" role="switch" checked={consent} onChange={(e) => void onConsent(e.target.checked)} />
         <label htmlFor="st-consent">{t("settings.consent.text")}</label>
       </div>
-      {saved && <p role="status">{t("settings.saved")}</p>}
+      {saved && <p role="status">{t(saved === "device" ? "settings.savedOffline" : "settings.saved")}</p>}
       {error && <p role="alert">{t(error)}</p>}
       <p><Link to="/trash">{t("items.trashPage.title")}</Link></p>
       <button type="button" onClick={() => void signOut().then((r) => setWarnSignOut(r === "has_pending"))}>{t("auth.signOut")}</button>

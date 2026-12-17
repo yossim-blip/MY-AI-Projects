@@ -13,6 +13,7 @@ const fake = vi.hoisted(() => {
     notify() { subs.forEach((f) => f()); },
     subscribe(f: () => void) { subs.add(f); return () => subs.delete(f); },
     deleteLocation: vi.fn(),
+    updateSpy: vi.fn(),
   };
   return s;
 });
@@ -37,6 +38,7 @@ vi.mock("../inventory/inventoryApi", () => ({
     return id;
   },
   updateLocation: (_c: unknown, id: string, ch: Record<string, unknown>) => {
+    fake.updateSpy(id, ch);
     fake.locations = fake.locations.map((l) => (l.id === id ? { ...l, ...ch } : l));
     fake.notify();
   },
@@ -91,6 +93,17 @@ describe("LocationsPage", () => {
     expect(fake.locations).toHaveLength(1);
   });
 
+  test("renaming sends only the name, so it cannot undo someone else's move", async () => {
+    fake.locations = [loc("a", "A"), loc("b", "B", "a")];
+    renderAt("/locations/b");
+    await userEvent.click(screen.getByRole("button", { name: "Rename or move" }));
+    await userEvent.clear(screen.getByLabelText("Name"));
+    await userEvent.type(screen.getByLabelText("Name"), "B2");
+    fake.updateSpy.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(fake.updateSpy).toHaveBeenCalledWith("b", { name: "B2" });
+  });
+
   test("the picker for a location being moved excludes it and its descendants", async () => {
     fake.locations = [loc("a", "A"), loc("b", "B", "a"), loc("c", "C", "b"), loc("d", "D")];
     renderAt("/locations/b");
@@ -110,12 +123,12 @@ describe("LocationsPage", () => {
     expect(fake.deleteLocation).not.toHaveBeenCalled();
   });
 
-  test("the server saying not_empty is explained the same way", async () => {
+  test("the server finding contents this device does not show (e.g. locations set inside each other) says what to do", async () => {
     fake.locations = [loc("w", "Warehouse")];
     fake.deleteLocation.mockResolvedValue("not_empty");
     renderAt("/locations/w");
     await userEvent.click(screen.getByRole("button", { name: "Delete location" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/still has items or sub-locations/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/not shown here.*inside each other.*no parent/);
   });
 
   test("deleting an empty location calls the server and returns to the list", async () => {

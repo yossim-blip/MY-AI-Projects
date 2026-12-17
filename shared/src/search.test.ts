@@ -23,6 +23,15 @@ test("normalizeText strips niqqud, case and extra spaces", () => {
   expect(normalizeText("  מַקְדֵּחָה  BOSCH ")).toBe("מקדחה bosch");
   expect(normalizeText("Café")).toBe("cafe");
 });
+test("normalizeText treats hyphens, maqaf and slashes as spaces and ignores quotes and direction marks", () => {
+  expect(normalizeText("כלי-עבודה")).toBe("כלי עבודה");
+  expect(normalizeText("כלי\u05BEעבודה")).toBe("כלי עבודה");
+  expect(normalizeText("a/b")).toBe("a b");
+  expect(normalizeText("מק\"ט")).toBe("מקט");
+  expect(normalizeText("מק\u05F4ט")).toBe("מקט");
+  expect(normalizeText("צ\u05F3ק")).toBe("צק");
+  expect(normalizeText("\u200Fשלום\u200E \u202Aעולם\u202C \u2066x\u2069")).toBe("שלום עולם x");
+});
 test("search ignores niqqud, case and extra spaces, and matches all words", () => {
   expect(find({ text: "bosch מקדחה" })).toEqual(["מַקְדֵּחָה"]);
   expect(find({ text: "  BOSCH   מקדחה  " })).toEqual(["מַקְדֵּחָה"]);

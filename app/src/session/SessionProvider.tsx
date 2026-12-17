@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { onAuthStateChanged, signOut as fbSignOut, type User } from "firebase/auth";
 import { auth } from "../firebase";
 import { setLocale } from "../i18n";
+import { armWipe, disarmWipe } from "../inventory/bootWipe";
 import { hasPendingChanges, wipeLocalData } from "../inventory/localData";
 import { refreshAuth, runSetup, watchReady, type HouseholdDoc, type Profile } from "./bootstrapClient";
 
@@ -75,9 +76,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await setup(user, true);
     },
     signOut: async (options) => {
-      if (!options?.discardPending && session.status === "ready" && await hasPendingChanges(session.profile.activeHouseholdId)) return "has_pending";
+      if (!options?.discardPending && session.status === "ready" && await hasPendingChanges(session.profile.activeHouseholdId, session.uid)) return "has_pending";
       signingOut.current = true;
-      await fbSignOut(auth);
+      armWipe(); // so that closing the app before the wipe completes cannot leave this user's data for the next one
+      try { await fbSignOut(auth); } catch (e) { signingOut.current = false; disarmWipe(); throw e; }
       await wipeLocalData();
       window.location.reload();
       return "signed_out";

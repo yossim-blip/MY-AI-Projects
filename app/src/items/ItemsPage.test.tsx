@@ -131,7 +131,7 @@ describe("trash", () => {
     renderAt("/trash");
     expect(screen.getByText("Old drill")).toBeInTheDocument();
     expect(screen.getByText("Days left: 20")).toBeInTheDocument();
-    await user().click(screen.getByRole("button", { name: "Restore" }));
+    await user().click(screen.getByRole("button", { name: "Restore Old drill" }));
     expect(api.restoreItem).toHaveBeenCalledWith(expect.anything(), "1");
     expect(screen.getByText("The trash is empty.")).toBeInTheDocument();
   });

@@ -121,9 +121,10 @@ function ItemFormBody({ existing }: { existing: ItemRow | undefined }) {
         <div className="panel stack">
           <p className="muted">{t("items.newLocation.hint")}</p>
           <label htmlFor="if-newLocation">{t("items.newLocation.label")}</label>
-          <input id="if-newLocation" value={newLocation} dir="auto" onChange={(e) => setNewLocation(e.target.value)} />
+          <input id="if-newLocation" value={newLocation} dir="auto" aria-invalid={err("locationId") ? true : undefined}
+            aria-describedby={err("locationId") ? "if-locationId-err" : undefined} onChange={(e) => setNewLocation(e.target.value)} />
           <button type="button" onClick={addLocation}>{t("items.newLocation.create")}</button>
-          {err("locationId") && <p role="alert">{t("items.error.locationId")}</p>}
+          {err("locationId") && <p id="if-locationId-err" role="alert">{t("items.error.locationId")}</p>}
         </div>
       )}
       {field("quantity", t("items.field.quantity"), (p) => <input {...p} type="number" inputMode="numeric" min={1} max={9999} value={quantity} onChange={(e) => setQuantity(e.target.value)} />)}

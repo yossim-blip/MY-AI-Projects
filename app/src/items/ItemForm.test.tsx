@@ -102,6 +102,16 @@ describe("ItemForm", () => {
     expect(screen.getByLabelText("Warranty expires")).toHaveAccessibleDescription(/before the purchase date/);
   });
 
+  test("no locations and none chosen: the location error is linked to the new-location field", async () => {
+    fake.locations = [];
+    renderAt("/items/new");
+    await user().type(screen.getByLabelText("Name"), "Box of cables");
+    await user().click(screen.getByRole("button", { name: "Save" }));
+    const input = screen.getByLabelText("New location name");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription("Choose a location.");
+  });
+
   test("no locations: the user creates one by name without leaving, and it is selected", async () => {
     fake.locations = [];
     renderAt("/items/new");

@@ -89,10 +89,13 @@ export async function seedDemo(db, householdId, uid, now = new Date()) {
   const { locations, items } = buildDemoData();
   const home = db.doc(`households/${householdId}`);
   const batch = db.batch();
+  // updatedAt is "now" (createdAt is spread out for ordering): a signed-in device syncs only documents newer than its
+  // cursor, so back-dated rows would stay invisible to an app that is already open.
+  const updatedAt = Timestamp.fromMillis(now.getTime());
   locations.forEach((l, i) => {
     const at = Timestamp.fromMillis(now.getTime() - (locations.length - i) * 3_600_000);
     batch.set(home.collection("locations").doc(`demo-${l.key}`), {
-      name: l.name, kind: l.kind, parentId: l.parentKey ? `demo-${l.parentKey}` : null, createdAt: at, updatedAt: at, deletedAt: null,
+      name: l.name, kind: l.kind, parentId: l.parentKey ? `demo-${l.parentKey}` : null, createdAt: at, updatedAt, deletedAt: null,
     });
   });
   items.forEach((it, i) => {
@@ -102,7 +105,7 @@ export async function seedDemo(db, householdId, uid, now = new Date()) {
       name: it.name, description: "", quantity: it.quantity, condition: it.condition, locationId: `demo-${it.locationKey}`,
       category: it.category, brand: it.brand, model: it.model, tags: it.tags,
       purchaseDate: expires ? isoDay(now.getTime() + it.warrantyDays * DAY - 365 * DAY) : null, warrantyExpiresOn: expires,
-      photo: null, documents: [], createdBy: uid, updatedBy: uid, createdAt: at, updatedAt: at, deletedAt: null,
+      photo: null, documents: [], createdBy: uid, updatedBy: uid, createdAt: at, updatedAt, deletedAt: null,
     });
   });
   await batch.commit();

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { assertLocalEmulator, buildDemoData } from "./demo-data.mjs";
+import { assertLocalEmulator, buildDemoData, seedDemo } from "./demo-data.mjs";
 
 const ok = { FIRESTORE_EMULATOR_HOST: "127.0.0.1:8080", FIREBASE_AUTH_EMULATOR_HOST: "localhost:9099" };
 
@@ -36,4 +36,14 @@ test("demo data: every item points at a location, locations form a tree, keys ar
   for (const l of locations) assert.ok(l.parentKey === null || keys.has(l.parentKey));
   for (const i of items) assert.ok(keys.has(i.locationKey), i.name);
   assert.equal(new Set(items.map((i) => i.key)).size, items.length);
+});
+
+test("seeded documents are stamped with the current time, so an open app picks them up", async () => {
+  const written = [];
+  const doc = (path) => ({ path, collection: (n) => ({ doc: (id) => ({ path: `${path}/${n}/${id}` }) }) });
+  const db = { doc, batch: () => ({ set: (_ref, data) => written.push(data), commit: async () => {} }) };
+  const now = new Date("2026-12-17T10:00:00Z");
+  await seedDemo(db, "h1", "u1", now);
+  assert.equal(written.length, 52);
+  for (const d of written) assert.equal(d.updatedAt.toMillis(), now.getTime());
 });

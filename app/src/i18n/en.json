@@ -103,6 +103,7 @@
       "nameRequired": "Enter a name (up to 80 characters)."
     },
     "saved": "Saved.",
+    "savedOffline": "Saved on this device. It will sync when you are back online.",
     "signOutWarning": "You have changes that have not synced yet. If you sign out now, they will be lost.",
     "stay": "Stay",
     "signOutDiscard": "Sign out and discard"
@@ -125,6 +126,7 @@
     "all": "All locations",
     "notFound": "This location was not found. It may have been deleted.",
     "back": "Back to locations",
+    "notEmptyHidden": "The server still finds items or sub-locations here that are not shown here, for example two locations placed inside each other. Find the location that is placed inside this one, set its parent to no parent, then try again.",
     "notEmpty": "This location still has items or sub-locations. Move or remove them first.",
     "deleteOffline": "Deleting a location needs a connection. Try again when you are online.",
     "deleteFailed": "Could not delete the location. Try again.",
@@ -175,6 +177,7 @@
     "edit": "Edit",
     "trash": "Move to trash",
     "restore": "Restore",
+    "restoreNamed": "Restore {{name}}",
     "openTrash": "Open trash",
     "more": "More details",
     "chooseLocation": "Choose a location",
@@ -258,7 +261,9 @@
     "offline": "Offline. Changes are saved on this device.",
     "pendingOne": "1 change waiting to sync",
     "pending": "{{n}} changes waiting to sync",
-    "error": "A change could not be saved: {{message}}",
+    "error": "A change could not be saved.",
+    "errorPermission": "A change could not be saved: you are not allowed to make it.",
+    "errorNotFound": "A change could not be saved: the item no longer exists.",
     "dismiss": "Dismiss"
   }
 }

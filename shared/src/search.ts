@@ -7,9 +7,14 @@ export interface ItemFilter {
   text: string; locationId: string | null | "unplaced"; category: Category | null; warranty: WarrantyStatus | null;
 }
 
-/** Lowercase, no diacritics or niqqud, single spaces. */
+/**
+ * Lowercase, no diacritics or niqqud, single spaces. Hyphens, maqaf and slashes count as spaces; quotes, geresh,
+ * gershayim and direction marks are dropped, so `מק"ט`, `מק״ט` and `מקט` are the same word.
+ */
 export function normalizeText(value: string): string {
-  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+    .replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069"'\u05F3\u05F4\u2018\u2019\u201C\u201D]/g, "")
+    .replace(/[-\u05BE\u2010-\u2015/]/g, " ").replace(/\s+/g, " ").trim();
 }
 
 const collator = new Intl.Collator(["he", "en"]);

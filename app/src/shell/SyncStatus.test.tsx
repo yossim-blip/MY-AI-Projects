@@ -44,10 +44,15 @@ describe("SyncStatus", () => {
     render(<SyncStatus />);
     expect(screen.getByRole("status")).toHaveTextContent(/Offline.*3 changes waiting to sync/);
   });
-  test("a rejected write shows an alert naming the problem, and it can be dismissed", async () => {
-    s.writeError = "Missing or insufficient permissions.";
+  test.each([
+    ["permission-denied", /not allowed/],
+    ["not-found", /no longer exists/],
+    ["internal", /could not be saved\.Dismiss/],
+  ])("a rejected write (%s) shows a translated alert, never raw Firebase text, and it can be dismissed", async (code, text) => {
+    s.writeError = code;
     render(<SyncStatus />);
-    expect(screen.getByRole("alert")).toHaveTextContent("Missing or insufficient permissions.");
+    expect(screen.getByRole("alert")).toHaveTextContent(text);
+    expect(screen.getByRole("alert")).not.toHaveTextContent(code);
     await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(s.clear).toHaveBeenCalledTimes(1);
   });

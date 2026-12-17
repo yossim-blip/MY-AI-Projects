@@ -37,7 +37,7 @@ test("add a location and an item, find it by brand, edit, trash and restore", as
 
   await page.goto("/trash");
   await expect(page.getByText("Drill")).toBeVisible();
-  await page.getByRole("button", { name: exact(tr(info, "items.restore")) }).click();
+  await page.getByRole("button", { name: new RegExp(`^${tr(info, "items.restore")}`) }).click();
   await navLink(page, info, "items").click();
   await expect(itemRows(page, info)).toHaveCount(1);
 });

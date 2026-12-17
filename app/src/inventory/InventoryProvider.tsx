@@ -3,6 +3,7 @@ import { collection, onSnapshot, type QueryDocumentSnapshot, type Timestamp } fr
 import { buildTree, todayIn, type ItemDoc, type LocationDoc, type LocationTree } from "@shelvx/shared";
 import { db } from "../firebase";
 import { useSession } from "../session/SessionProvider";
+import { errorCode } from "../auth/authErrors";
 import { startSync } from "./sync";
 import type { WriteContext } from "./inventoryApi";
 
@@ -13,7 +14,7 @@ export type LocationRow = WithId<LocationDoc<Timestamp>>;
 
 interface Inventory {
   loaded: boolean; items: ItemRow[]; trash: ItemRow[]; locations: LocationRow[]; tree: LocationTree;
-  today: string; pendingCount: number; writeError: string | null;
+  today: string; pendingCount: number; writeError: string | null; // Firebase error code, translated by SyncStatus
 }
 interface Api extends Inventory { write: WriteContext; clearWriteError(): void }
 const Ctx = createContext<Api | null>(null);
@@ -49,7 +50,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     if (!uid || !hid) return;
     setAllItems(null); setLocations(null); setSynced(false);
     const opts = { source: "cache", includeMetadataChanges: true } as const;
-    const onErr = (e: Error) => setWriteError(e.message);
+    const onErr = (e: Error) => setWriteError(errorCode(e) || "unknown");
     const stopItems = onSnapshot(collection(db, `households/${hid}/items`), opts, (s) => setAllItems(rows<ItemDoc<Timestamp>>(s.docs)), onErr);
     const stopLocs = onSnapshot(collection(db, `households/${hid}/locations`), opts, (s) => setLocations(rows<LocationDoc<Timestamp>>(s.docs)), onErr);
     const done = new Set<string>();
@@ -67,7 +68,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     return {
       loaded: allItems !== null && locations !== null && (synced || !navigator.onLine),
       items: live, trash, locations: locs, tree, today, pendingCount, writeError,
-      write: { uid, householdId: hid, onError: (e) => setWriteError(e.message) },
+      write: { uid, householdId: hid, onError: (e) => setWriteError(errorCode(e) || "unknown") },
       clearWriteError: () => setWriteError(null),
     };
   }, [uid, hid, allItems, locations, synced, today, writeError]);

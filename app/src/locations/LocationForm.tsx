@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { LIMITS, LOCATION_KINDS, type LocationKind } from "@shelvx/shared";
-import { createLocation, updateLocation } from "../inventory/inventoryApi";
+import { createLocation, updateLocation, type LocationInput } from "../inventory/inventoryApi";
 import { useWriteContext } from "../inventory/InventoryProvider";
 import { LocationPicker } from "./LocationPicker";
 
@@ -24,7 +24,14 @@ export function LocationForm({ draft, onDone, onCancel }: { draft: LocationDraft
     const trimmed = name.trim();
     if (!trimmed || trimmed.length > LIMITS.locationName) { setError(true); nameRef.current?.focus(); return; }
     submitted.current = true;
-    if (draft.id) { updateLocation(ctx, draft.id, { name: trimmed, kind, parentId }); onDone(draft.id); }
+    if (draft.id) { // only changed fields, so an offline rename cannot overwrite another device's move
+      const changes: Partial<LocationInput> = {};
+      if (trimmed !== draft.name) changes.name = trimmed;
+      if (kind !== draft.kind) changes.kind = kind;
+      if (parentId !== draft.parentId) changes.parentId = parentId;
+      if (Object.keys(changes).length) updateLocation(ctx, draft.id, changes);
+      onDone(draft.id);
+    }
     else onDone(createLocation(ctx, { name: trimmed, kind, parentId }));
   }
 

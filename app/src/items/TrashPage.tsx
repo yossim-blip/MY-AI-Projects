@@ -25,7 +25,7 @@ export function TrashPage() {
                 <strong dir="auto">{i.name}</strong>
                 <div className="muted">{t("items.trashPage.daysLeft", { n: Math.max(0, RETENTION_DAYS - Math.floor((now - i.deletedAt!.toMillis()) / DAY)) })}</div>
               </div>
-              <button type="button" onClick={() => restoreItem(ctx, i.id)}>{t("items.restore")}</button>
+              <button type="button" aria-label={t("items.restoreNamed", { name: i.name })} onClick={() => restoreItem(ctx, i.id)}>{t("items.restore")}</button>
             </li>
           ))}
         </ul>
