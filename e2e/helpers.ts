@@ -9,6 +9,8 @@ export const pick = (info: TestInfo, he: string, en: string) => (langOf(info) ==
 export const homeName = (info: TestInfo) => pick(info, "הבית שלי", "My home");
 export const PASSWORD = "correct-horse-1";
 
+const continueButton = (page: Page) => page.getByRole("button", { name: /I verified, continue|אימתתי, המשך/ });
+
 /** Signs up through the UI and stops on the verify-email page. */
 export async function signUpUnverified(page: Page, name: string, email: string): Promise<void> {
   await page.goto("/sign-up");
@@ -16,13 +18,15 @@ export async function signUpUnverified(page: Page, name: string, email: string):
   await page.locator("#su-email").fill(email);
   await page.locator("#su-pw").fill(PASSWORD);
   await page.locator("form button[type=submit]").click();
+  // The account exists only once this page shows; verifying earlier is a race.
+  await expect(continueButton(page)).toBeVisible();
 }
 
 /** Signs up, verifies the email as the emailed link would, and continues. */
 export async function signUp(page: Page, name: string, email: string): Promise<void> {
   await signUpUnverified(page, name, email);
   await verifyEmail(email);
-  await page.getByRole("button", { name: /I verified, continue|אימתתי, המשך/ }).click();
+  await continueButton(page).click();
 }
 
 /** Signs in through the UI. */
