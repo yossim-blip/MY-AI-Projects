@@ -20,16 +20,19 @@ beforeAll(() => {
 const mails: { to: string; subject: string; text: string }[] = [];
 const pushes: { token: string; title: string; body: string; url: string }[] = [];
 let verified: Record<string, string>;
+let disabled: Set<string>;
+let validAfter: number;
 let deps: AlertDeps;
 beforeEach(async () => {
   await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/demo-shelvx/databases/(default)/documents`, { method: "DELETE" });
   mails.length = 0; pushes.length = 0;
+  disabled = new Set(); validAfter = 0;
   verified = { alice: "alice@example.com", bob: "bob@example.com" };
   deps = {
     appUrl: "https://app.example",
     mail: { send: async (m) => { mails.push(m); } },
     push: { send: async (token, m) => { pushes.push({ token, ...m }); return "sent"; } },
-    emails: async (uids) => new Map(uids.filter((u) => verified[u]).map((u) => [u, verified[u]!])),
+    accounts: async (uids) => new Map(uids.filter((u) => !disabled.has(u)).map((u) => [u, { email: verified[u] ?? null, validAfter }])),
   };
   await home("h1", "Asia/Jerusalem", ["alice"]);
   await user("alice", {});
@@ -111,14 +114,15 @@ describe("who and what", () => {
     expect(mails.map((m) => m.to).sort()).toEqual(["alice@example.com", "bob@example.com"]);
     const en = mails.find((m) => m.to.startsWith("alice"))!;
     expect(en.subject).toBe("2 warranties end soon");
-    expect(en.text).toContain("Item i1: ends on Dec 24, 2026 (7 days left)");
+    expect(en.text).toContain("\u2068Item i1\u2069: ends on Dec 24, 2026 (7 days left)");
     expect(en.text).toContain("Home h1");
-    expect(en.text).toContain("https://app.example/warranty");
+    expect(en.text).toContain("https://app.example/warranty?home=h1");
     const he = mails.find((m) => m.to.startsWith("bob"))!;
     expect(he.subject).toBe("ל-2 פריטים נגמרת האחריות בקרוב");
     expect(he.text).toContain("נותרו 7 ימים");
     expect(pushes.map((p) => p.token).sort()).toEqual(["tok1", "tok2"]);
-    expect(pushes[0]).toMatchObject({ title: "ל-2 פריטים נגמרת האחריות בקרוב", url: "/warranty" });
+    expect(pushes[0]).toMatchObject({ title: "ל-2 פריטים נגמרת האחריות בקרוב", url: "/warranty?home=h1", dir: "rtl", lang: "he" });
+    expect(pushes[0]!.body).toContain("Home h1");
   });
   test("an unverified or disabled account gets no email", async () => {
     verified = {};
@@ -148,7 +152,72 @@ describe("who and what", () => {
   });
 });
 
+describe("what changed since it was queued", () => {
+  test("trashed, deleted and re-dated items are left out; with none left nothing is sent", async () => {
+    for (const id of ["keep", "trashed", "gone", "moved"]) await item(id, addDays(TODAY, 5));
+    await queueAlerts(db, deps, NOW);
+    await item("trashed", addDays(TODAY, 5), { deletedAt: Timestamp.now() });
+    await db.doc("households/h1/items/gone").delete();
+    await item("moved", addDays(TODAY, 300));
+    await deliverAlerts(db, deps, NOW);
+    expect(mails).toHaveLength(1);
+    expect(mails[0]!.subject).toContain("Item keep");
+    expect(mails[0]!.text).not.toMatch(/trashed|gone|moved/);
+
+    await item("late", addDays(TODAY, 5));
+    await queueAlerts(db, deps, NOW);
+    await item("late", addDays(TODAY, 5), { deletedAt: Timestamp.now() });
+    await deliverAlerts(db, deps, NOW);
+    expect(mails).toHaveLength(1);
+    expect((await outbox()).map((m) => m.status).sort()).toEqual(["sent", "skipped"]);
+  });
+  test("the outbox holds no item names", async () => {
+    await item("i1", addDays(TODAY, 5), { name: "Secret thing" });
+    await queueAlerts(db, deps, NOW);
+    expect(JSON.stringify(await outbox())).not.toContain("Secret thing");
+  });
+});
+
 describe("once, and failures", () => {
+  test("when the result cannot be saved after sending, the message is not sent again", async () => {
+    await item("i1", addDays(TODAY, 5));
+    await queueAlerts(db, deps, NOW);
+    const ref = (await db.collection("outbox").get()).docs[0]!.ref;
+    const send = deps.mail.send;
+    const broken = vi.spyOn(Object.getPrototypeOf(ref), "update");
+    deps.mail = { send: async (m) => { await send(m); broken.mockRejectedValueOnce(new Error("unavailable")); } };
+    await deliverAlerts(db, deps, NOW);
+    broken.mockRestore();
+    for (const h of [8, 9]) await deliverAlerts(db, deps, at(0, h));
+    expect(mails).toHaveLength(1);
+    expect((await ref.get()).data()).toMatchObject({ status: "failed", code: "interrupted" });
+  });
+  test("each device has its own message: one that failed is tried again without repeating the other", async () => {
+    await user("alice", { pushEnabled: true, emailEnabled: false });
+    await device("alice", "laptop", "ok"); await device("alice", "phone", "flaky");
+    let down = true;
+    deps.push = { send: async (token, m) => { if (token === "flaky" && down) throw new Error("busy"); pushes.push({ token, ...m }); return "sent"; } };
+    await item("i1", addDays(TODAY, 5));
+    await runAlerts(db, deps, NOW);
+    expect(pushes.map((p) => p.token)).toEqual(["ok"]);
+    down = false;
+    await runAlerts(db, deps, at(0, 8));
+    expect(pushes.map((p) => p.token)).toEqual(["ok", "flaky"]);
+  });
+  test("a disabled account gets no push; a device from before a password reset is forgotten", async () => {
+    await user("alice", { pushEnabled: true, emailEnabled: false });
+    await device("alice", "d1", "tok");
+    await item("i1", addDays(TODAY, 5));
+    await queueAlerts(db, deps, NOW);
+    disabled.add("alice");
+    await deliverAlerts(db, deps, NOW);
+    expect(pushes).toEqual([]);
+    disabled.clear(); validAfter = Date.now() + 60_000;
+    await item("i2", addDays(TODAY, 5));
+    await runAlerts(db, deps, NOW);
+    expect(pushes).toEqual([]);
+    expect((await db.collection("users/alice/devices").get()).size).toBe(0);
+  });
   test("two runs at the same moment queue once and deliver once", async () => {
     await item("i1", addDays(TODAY, 5)); await item("i2", addDays(TODAY, 6));
     await Promise.all([runAlerts(db, deps, NOW), runAlerts(db, deps, NOW), runAlerts(db, deps, NOW)]);
@@ -186,7 +255,7 @@ describe("once, and failures", () => {
     expect((await ref.get()).data()).toMatchObject({ status: "failed", code: "interrupted" });
     expect(mails).toEqual([]);
   });
-  test("a message that waited over 12 hours is dropped as failed", async () => {
+  test("a message that waited past the day is dropped as failed", async () => {
     await item("i1", addDays(TODAY, 5));
     await queueAlerts(db, deps, NOW);
     await deliverAlerts(db, deps, at(1));
@@ -209,11 +278,15 @@ describe("once, and failures", () => {
   });
   test("one broken household does not stop the others, and the run is recorded", async () => {
     await home("bad", "Asia/Jerusalem", ["alice"]);
-    await item("broken", addDays(TODAY, 5), { name: null }, "bad");
+    await db.doc("households/bad/members/bob").set({ uid: "bob", role: "member", displayName: "bob", joinedAt: Timestamp.now() });
+    await user("bob", {});
+    await item("broken", addDays(TODAY, 5), {}, "bad");
+    const accounts = deps.accounts;
+    deps.accounts = async (uids) => { if (uids.includes("bob")) throw new Error("auth is down"); return accounts(uids); };
     await item("i1", addDays(TODAY, 5));
     const r = await runAlerts(db, deps, NOW);
     expect(mails.some((m) => m.text.includes("Item i1"))).toBe(true);
-    expect(r.sent).toBeGreaterThanOrEqual(1);
+    expect(r).toMatchObject({ sent: 1, errors: 1 });
     const run = (await db.doc("system/alerts").get()).data()!;
     expect(run.lastRunAt.toDate()).toEqual(NOW);
     expect(run.sent).toBe(r.sent);
@@ -234,7 +307,7 @@ describe("once, and failures", () => {
 test("the FCM sender sends data only and recognises a dead token", async () => {
   const send = vi.fn().mockResolvedValueOnce("id").mockRejectedValueOnce({ code: "messaging/registration-token-not-registered" }).mockRejectedValueOnce({ code: "messaging/internal-error" });
   const s = fcmSender({ send });
-  const m = { title: "T", body: "B", url: "/warranty" };
+  const m = { title: "T", body: "B", url: "/warranty", lang: "en", dir: "ltr" };
   expect(await s.send("tok", m)).toBe("sent");
   expect(send).toHaveBeenCalledWith({ token: "tok", data: m, webpush: { headers: { Urgency: "normal", TTL: "43200" } } });
   expect(await s.send("tok", m)).toBe("gone");

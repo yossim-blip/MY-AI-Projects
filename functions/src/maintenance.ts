@@ -8,7 +8,7 @@ import { purgeInvites } from "./invites";
 import { purgeDeleted } from "./purge";
 
 /** Hourly maintenance: the one scheduled job of the product. Each part runs even when another one fails. */
-export const maintenance = onSchedule({ region: "us-east1", schedule: "every 60 minutes", timeoutSeconds: 540 }, async () => {
+export const maintenance = onSchedule({ region: "us-east1", schedule: "0 * * * *", timeoutSeconds: 540 }, async () => {
   const db = getFirestore();
   const now = new Date();
   const parts: Record<string, () => Promise<unknown>> = {

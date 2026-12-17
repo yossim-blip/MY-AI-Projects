@@ -6,8 +6,9 @@ import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc, updateDoc
 import { db, firebaseApp } from "../firebase";
 
 const KEY = "shelvx.push";
-const REFRESH_AFTER_MS = 7 * 86_400_000;
+const REFRESH_AFTER_MS = 86_400_000;
 const SIGN_OUT_WAIT_MS = 2_000;
+const SERVER_WAIT_MS = 10_000;
 
 /** This browser's registration: whose it is, its document id and when the server last got its token. */
 interface Here { uid: string; id: string; at: number }
@@ -19,6 +20,9 @@ function readHere(uid: string): Here | null {
     return v?.uid === uid && typeof v.id === "string" ? v : null;
   } catch { return null; }
 }
+/** Whether `work` finished within `ms`. Firestore writes wait for ever on a connection that only looks alive. */
+const finishes = (work: Promise<unknown>, ms: number): Promise<boolean> =>
+  Promise.race([work.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), ms))]);
 const deviceRef = (h: Here) => doc(db, "users", h.uid, "devices", h.id);
 
 /** What this browser can do. An iPhone or iPad gets push only after the app is added to the Home Screen. */
@@ -43,59 +47,95 @@ async function pushToken(id: string): Promise<string> {
   });
 }
 
-/** Sends this device's token to the server and remembers when. */
+/**
+ * Sends this device's token to the server. It is remembered here first, so that whatever happens next, signing out
+ * knows there is a device to remove.
+ */
 async function register(uid: string, id: string): Promise<void> {
   const here: Here = { uid, id, at: Date.now() };
-  await setDoc(deviceRef(here), { fcmToken: await pushToken(id), lastSeenAt: serverTimestamp() });
   localStorage.setItem(KEY, JSON.stringify(here));
+  await setDoc(deviceRef(here), { fcmToken: await pushToken(id), lastSeenAt: serverTimestamp() });
 }
 
-/** Ends the browser's subscription, so nothing more can arrive here even if the server still knows the token. */
+/**
+ * Ends the browser's subscription, so nothing more can arrive here even if the server still knows the token, and
+ * closes alerts that are still on the screen.
+ */
 async function endSubscription(): Promise<void> {
   try {
     const registration = await navigator.serviceWorker?.getRegistration();
+    for (const n of await registration?.getNotifications() ?? []) n.close();
     await (await registration?.pushManager?.getSubscription())?.unsubscribe();
   } catch { /* no subscription to end */ }
 }
 
-/** Asks for permission and turns notifications on here. Without permission nothing changes. Throws when saving fails. */
-export async function enablePush(uid: string): Promise<"on" | "denied" | "dismissed"> {
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") return permission === "denied" ? "denied" : "dismissed";
-  await register(uid, readHere(uid)?.id ?? crypto.randomUUID());
-  try { await updateDoc(doc(db, "users", uid), { pushEnabled: true }); } catch (e) { localStorage.removeItem(KEY); throw e; }
-  return "on";
-}
-
-/** Turns notifications off here. The account's own choice is turned off with its last device. */
-export async function disablePush(uid: string): Promise<void> {
-  const here = readHere(uid);
-  if (here) await deleteDoc(deviceRef(here));
+/** Removes this device locally at once and on the server when it answers. Returns the server part. */
+function forget(here: Here): Promise<void> {
   localStorage.removeItem(KEY);
-  await endSubscription();
-  if ((await getDocs(collection(db, `users/${uid}/devices`))).empty) await updateDoc(doc(db, "users", uid), { pushEnabled: false });
+  return deleteDoc(deviceRef(here)).catch(() => {}); // the ended subscription makes the server forget it on the next alert
 }
 
 /**
- * Before sign-out: this device must not show this person's alerts any more. Never blocks the sign-out for long:
- * if the server cannot be told, the ended subscription makes it forget the device on the next alert.
+ * Asks for permission and turns notifications on here. Without permission nothing changes. When saving fails or the
+ * server does not answer, everything is undone and it throws.
  */
-export async function unsubscribeDevice(uid: string): Promise<void> {
-  const here = readHere(uid);
-  if (!here) return;
-  localStorage.removeItem(KEY);
-  const removed = deleteDoc(deviceRef(here)).catch(() => {});
-  const ended = endSubscription();
-  await Promise.race([navigator.onLine ? Promise.all([removed, ended]) : ended, new Promise((r) => setTimeout(r, SIGN_OUT_WAIT_MS))]);
+export async function enablePush(uid: string): Promise<"on" | "denied" | "dismissed"> {
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") return permission === "denied" ? "denied" : "dismissed";
+  const save = async () => {
+    await register(uid, readHere(uid)?.id ?? crypto.randomUUID());
+    await updateDoc(doc(db, "users", uid), { pushEnabled: true });
+  };
+  try {
+    if (!(await finishes(save(), SERVER_WAIT_MS))) throw new Error("no answer from the server");
+  } catch (e) {
+    const here = readHere(uid);
+    if (here) void forget(here);
+    await endSubscription();
+    throw e;
+  }
+  return "on";
 }
 
-/** At start: confirms the device once a week (browsers replace tokens), or forgets it when permission was taken back. */
+/**
+ * Turns notifications off here, at once even if the server is slow. The account's own choice is turned off with its
+ * last device.
+ */
+export async function disablePush(uid: string): Promise<void> {
+  const here = readHere(uid);
+  const removed = here ? forget(here) : Promise.resolve();
+  await endSubscription();
+  const tell = async () => {
+    await removed;
+    if ((await getDocs(collection(db, `users/${uid}/devices`))).empty) await updateDoc(doc(db, "users", uid), { pushEnabled: false });
+  };
+  await finishes(tell().catch(() => {}), SERVER_WAIT_MS);
+}
+
+/** Before sign-out: this device must not show this person's alerts any more. Never holds the sign-out up for long. */
+export async function unsubscribeDevice(uid: string): Promise<void> {
+  const here = readHere(uid);
+  const removed = here ? forget(here) : Promise.resolve();
+  const ended = endSubscription();
+  await finishes(navigator.onLine ? Promise.all([removed, ended]) : ended, SIGN_OUT_WAIT_MS);
+}
+
+/**
+ * At start, with the person who is signed in or null: ends alerts of someone else, whose session ended without the
+ * sign-out button (password reset, disabled account).
+ */
+export async function dropForeignPush(uid: string | null): Promise<void> {
+  if (localStorage.getItem(KEY) === null || (uid !== null && readHere(uid))) return;
+  localStorage.removeItem(KEY);
+  await endSubscription();
+}
+
+/** At start: confirms the device once a day (browsers replace tokens, and the server may have dropped it), or forgets it when permission was taken back. */
 export async function refreshPush(uid: string): Promise<void> {
   const here = readHere(uid);
   if (!here) return;
   if (pushSupport() !== "ready" || Notification.permission !== "granted") {
-    localStorage.removeItem(KEY);
-    void deleteDoc(deviceRef(here)).catch(() => {});
+    void forget(here);
     return;
   }
   if (!navigator.onLine || Date.now() - here.at < REFRESH_AFTER_MS) return;

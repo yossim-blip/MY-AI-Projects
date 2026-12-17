@@ -12,6 +12,8 @@ vi.mock("firebase/auth", () => ({
   signOut: fbSignOut,
 }));
 vi.mock("../firebase", () => ({ auth: {} }));
+const push = vi.hoisted(() => ({ refreshPush: vi.fn(), unsubscribeDevice: vi.fn(async () => {}), dropForeignPush: vi.fn() }));
+vi.mock("../alerts/pushClient", () => push);
 vi.mock("../i18n", () => ({ setLocale: vi.fn() }));
 vi.mock("../inventory/localData", () => ({ hasPendingChanges: vi.fn(), wipeLocalData: vi.fn() }));
 vi.mock("./bootstrapClient", () => ({
@@ -36,6 +38,14 @@ describe("SessionProvider", () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  it("tells push who is here at every start, so a session that ended elsewhere stops this device's alerts", () => {
+    render(<SessionProvider><div /></SessionProvider>);
+    authCallback(null);
+    expect(push.dropForeignPush).toHaveBeenLastCalledWith(null);
+    authCallback({ uid: "u2", email: "a@b.c" });
+    expect(push.dropForeignPush).toHaveBeenLastCalledWith("u2");
+  });
+
   describe("signOut", () => {
     let signOut: ReturnType<typeof useSession>["signOut"];
     const Probe = () => { signOut = useSession().signOut; return null; };
@@ -47,6 +57,15 @@ describe("SessionProvider", () => {
       render(<SessionProvider><Probe /></SessionProvider>);
       await signOut({ discardPending: true });
       expect(flagDuringSignOut).toBe("1");
+    });
+    it("ends this device's alerts before signing out", async () => {
+      const order: string[] = [];
+      push.unsubscribeDevice.mockImplementationOnce(async () => { order.push("push"); });
+      fbSignOut.mockImplementation(async () => { order.push("auth"); });
+      render(<SessionProvider><Probe /></SessionProvider>);
+      authCallback({ uid: "u1", email: "a@b.c" });
+      await signOut({ discardPending: true });
+      expect(order).toEqual(["push", "auth"]);
     });
     it("withdraws the flag and still lets the user try again when sign-out fails", async () => {
       fbSignOut.mockRejectedValue(new Error("network"));

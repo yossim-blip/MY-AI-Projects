@@ -49,3 +49,4 @@
 - Task 3: rules for `users/{uid}/devices`; reminders, outbox and job records are closed to clients.
 - Task 4: alert switches in Settings (notifications on this device, email) with an explanation when the browser cannot notify; `push-sw.js` shows alerts; signing out ends this device's subscription.
 - Task 5: `npm run alerts`, and end-to-end tests for the warranty page, settings, delivery once per person and sign-out.
+- Review fixes: an alert is not repeated when its result cannot be saved; items are checked again when sending; each device has its own message; disabled accounts and devices from before a password reset get no push; a session that ended without the sign-out button also ends this device's alerts; a failed or unanswered "turn on" is undone; alerts name their household and offer to open it; Hebrew lines keep their direction; standing explanations in Settings are no longer announced as a result.

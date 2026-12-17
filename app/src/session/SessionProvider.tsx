@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { onAuthStateChanged, signOut as fbSignOut, type User } from "firebase/auth";
 import { auth } from "../firebase";
 import { setLocale } from "../i18n";
-import { refreshPush, unsubscribeDevice } from "../alerts/pushClient";
+import { dropForeignPush, refreshPush, unsubscribeDevice } from "../alerts/pushClient";
 import { armWipe, disarmWipe } from "../inventory/bootWipe";
 import { hasPendingChanges, wipeLocalData } from "../inventory/localData";
 import { loadHousehold, refreshAuth, runSetup, watchReady, type HouseholdDoc, type Profile } from "./bootstrapClient";
@@ -53,6 +53,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     userRef.current = user;
     // Signing out in another tab wipes the shared device cache, which terminates this tab's Firestore client; reload to start clean.
     if (!user && hadUser && !signingOut.current) { window.location.reload(); return; }
+    void dropForeignPush(user?.uid ?? null);
     if (!user) setSession({ status: "signed_out" });
     else void setup(user);
   }), [setup]);

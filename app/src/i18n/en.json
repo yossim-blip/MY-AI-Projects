@@ -398,16 +398,20 @@
     "left": {
       "today": "Today is the last day",
       "one": "1 day left",
-      "many": "{{n}} days left"
+      "many": "{{n}} days left",
+      "two": "2 days left"
     },
     "ago": {
       "one": "Ended yesterday",
-      "many": "Ended {{n}} days ago"
+      "many": "Ended {{n}} days ago",
+      "two": "Ended 2 days ago"
     },
     "until": "Until {{date}}",
     "none": "Nothing ends in the next 30 days.",
     "showMore": "Show more",
-    "alerts": "Alert settings"
+    "alerts": "Alert settings",
+    "otherHome": "This alert is about another household: {{name}}",
+    "openHome": "Open it"
   },
   "alerts": {
     "title": "Warranty alerts",

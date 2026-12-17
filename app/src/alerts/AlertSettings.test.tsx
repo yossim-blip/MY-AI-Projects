@@ -52,6 +52,7 @@ test.each([["denied", /blocked/], ["needs_install", /Add to Home Screen/], ["uns
   render(<AlertSettings />);
   expect(push()).toBeDisabled();
   expect(screen.getByText(text)).toBeInTheDocument();
+  expect(screen.queryByRole("status")).not.toBeInTheDocument(); // a standing explanation is not an announcement
 });
 test("a failure is shown and the switch goes back", async () => {
   m.enable.mockRejectedValue(new Error("x"));

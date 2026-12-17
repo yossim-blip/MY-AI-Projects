@@ -2,7 +2,7 @@
 import { FieldValue, type Firestore } from "firebase-admin/firestore";
 
 export interface MailMessage { to: string; subject: string; text: string }
-export interface PushMessage { title: string; body: string; url: string }
+export interface PushMessage { title: string; body: string; url: string; lang: string; dir: string }
 /** Sends one email, or throws an error with a short `code`. */
 export interface MailSender { send(m: MailMessage): Promise<void> }
 /** Sends one push. `gone`: the device unsubscribed and its token must be forgotten. Throws on other failures. */

@@ -1,20 +1,23 @@
 /**
  * Warranty alerts, run by the hourly maintenance job. `queueAlerts` finds what is due in households where it is morning
- * and, in one atomic batch, records each threshold and puts one message per person and channel in the outbox.
+ * and, in one atomic batch, records each threshold and puts one message per person, channel and device in the outbox.
  * `deliverAlerts` sends them. A crash between the two loses nothing, and a threshold can never be queued twice.
  */
 import { Timestamp, type DocumentSnapshot, type Firestore, type Query } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { ALERT_WINDOW_DAYS, addDays, daysLeft, dueThreshold, isAlertHour, reminderId, todayIn } from "@shelvx/shared";
 import { deliverAlerts } from "./deliver";
-import { STORED_ITEMS, cleanName } from "./messages";
 import type { MailSender, PushSender } from "./senders";
 
-/** What the job needs from outside. `emails`: verified addresses of active accounts, by uid. */
-export interface AlertDeps { mail: MailSender; push: PushSender; emails(uids: string[]): Promise<Map<string, string>>; appUrl: string }
+/** An account that may get alerts: its verified address, if any, and the time (ms) before which its sign-ins are void. */
+export interface AlertAccount { email: string | null; validAfter: number }
+/** What the job needs from outside. `accounts` leaves out disabled and deleted ones. */
+export interface AlertDeps { mail: MailSender; push: PushSender; accounts(uids: string[]): Promise<Map<string, AlertAccount>>; appUrl: string }
 
 /** One batch holds at most 500 writes: this leaves room for the messages. The rest follows in the next run. */
 const MAX_DUE = 300;
+/** Most devices alerted per person, the most recently used first. */
+const MAX_DEVICES = 10;
 const DAY_MS = 86_400_000;
 const ALREADY_EXISTS = 6;
 
@@ -34,7 +37,7 @@ async function queueHousehold(db: Firestore, deps: AlertDeps, home: DocumentSnap
   const at = items.docs.filter((d) => d.get("deletedAt") === null).map((d) => {
     const expiresOn = d.get("warrantyExpiresOn") as string;
     const threshold = dueThreshold(daysLeft(expiresOn, today))!;
-    return { name: cleanName(d.get("name")), expiresOn, threshold, itemId: d.id, ref: home.ref.collection("reminders").doc(reminderId(d.id, expiresOn, threshold)) };
+    return { expiresOn, threshold, itemId: d.id, ref: home.ref.collection("reminders").doc(reminderId(d.id, expiresOn, threshold)) };
   });
   if (at.length === 0) return 0;
   const known = await db.getAll(...at.map((a) => a.ref));
@@ -43,20 +46,24 @@ async function queueHousehold(db: Firestore, deps: AlertDeps, home: DocumentSnap
 
   const uids = (await home.ref.collection("members").get()).docs.map((d) => d.id);
   const profiles = await db.getAll(...uids.map((u) => db.doc(`users/${u}`)));
-  const emails = await deps.emails(profiles.filter((p) => p.get("emailEnabled") === true).map((p) => p.id));
-  const targets: { uid: string; channel: "email" | "push" }[] = [...emails.keys()].map((uid) => ({ uid, channel: "email" }));
-  for (const p of profiles.filter((x) => x.get("pushEnabled") === true)) {
-    if (!(await p.ref.collection("devices").limit(1).get()).empty) targets.push({ uid: p.id, channel: "push" });
+  const accounts = await deps.accounts(uids);
+  const targets: { uid: string; channel: "email" | "push"; deviceId: string | null }[] = [];
+  for (const p of profiles.filter((x) => accounts.has(x.id))) {
+    if (p.get("emailEnabled") === true && accounts.get(p.id)!.email) targets.push({ uid: p.id, channel: "email", deviceId: null });
+    if (p.get("pushEnabled") !== true) continue;
+    // One message per device, so that a failure on one is tried again without repeating the others.
+    const devices = await p.ref.collection("devices").orderBy("lastSeenAt", "desc").limit(MAX_DEVICES).get();
+    for (const d of devices.docs) targets.push({ uid: p.id, channel: "push", deviceId: d.id });
   }
   if (targets.length === 0) return 0; // nobody to tell: the threshold stays open for someone who turns alerts on later
 
   const batch = db.batch();
   const stamp = Timestamp.fromDate(now);
   for (const d of due) batch.create(d.ref, { itemId: d.itemId, expiresOn: d.expiresOn, threshold: d.threshold, sentAt: stamp });
-  const listed = due.slice(0, STORED_ITEMS).map(({ name, expiresOn }) => ({ name, expiresOn }));
+  const listed = due.map(({ itemId, expiresOn }) => ({ itemId, expiresOn })); // no names: they are read when sending
   for (const t of targets) {
     batch.create(db.collection("outbox").doc(), {
-      householdId: home.id, ...t, items: listed, total: due.length, status: "pending", attempts: 0, code: null, createdAt: stamp, queuedAt: stamp, claimedAt: null,
+      householdId: home.id, ...t, items: listed, status: "pending", attempts: 0, code: null, createdAt: stamp, queuedAt: stamp, claimedAt: null,
     });
   }
   try { await batch.commit(); } catch (e) {
@@ -95,7 +102,7 @@ async function purgeOlder(db: Firestore, q: Query): Promise<void> {
     if (snap.size < 400) return;
   }
 }
-/** Deletes messages after 30 days (they hold item names) and threshold records after 90 (longer than any cycle). */
+/** Deletes messages after 30 days and threshold records after 90 (longer than any cycle). */
 export async function purgeAlerts(db: Firestore, now: Date): Promise<void> {
   const before = (days: number) => Timestamp.fromMillis(now.getTime() - days * DAY_MS);
   await purgeOlder(db, db.collection("outbox").where("createdAt", "<", before(30)));

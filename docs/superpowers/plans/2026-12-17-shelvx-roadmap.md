@@ -9,7 +9,8 @@
 - **הושלמו ומוזגו ל-`main` המקומי:** שלבים 1, 2 ו-3. כל הבדיקות עברו.
 - **שלב 4 (שיתוף):** הושלם ונסקר בענף `stage-4-sharing`, וטרם מוזג. [התוכנית](2026-12-17-stage-4-sharing.md).
 - **שלב 3 (תמונות וקבלות):** הושלם ומוזג ל-`main` המקומי. כל הבדיקות עברו, והסקירה המסכמת תוקנה. [התוכנית](2026-12-17-stage-3-files.md).
-- **השלב הבא:** שלב 5, אחריות (אזור אחריות, Push ומייל). המייל מדומה מקומית עד שבעל המוצר יבחר ספק וכתובת שולח.
+- **שלב 5 (אחריות):** הושלם ונסקר בענף `stage-5-warranty`, וטרם מוזג. המייל וה-Push מדומים מקומית עד שבעל המוצר יבחר ספק וכתובת שולח. [התוכנית](2026-12-17-stage-5-warranty.md).
+- **השלב הבא:** שלב 6, אדמין.
 - **גיבוי:** אין מאגר מרוחק. הומלץ לבעל המוצר לפתוח מאגר פרטי.
 - **טרם נבדק:** ענן אמיתי, התחברות Google אמיתית, טלפון אמיתי (כולל אייפון ללא רשת) והפעלת `maintenance` לפי שעון.
 
@@ -35,6 +36,14 @@
   - the reason for the disabled household menu offline is only a tooltip (the offline banner is visible)
   - focus is not returned after closing a confirmation on the members page
 
+- **ממצאים קטנים שנדחו בשלב 5:**
+  - each alert run delivers at most 300 messages, in no fixed order; a much larger backlog would end as `too_late`
+  - if queueing throws before any household is read, that run delivers nothing and is not recorded (the next run continues)
+  - when the server drops a device, its switch still shows "on" until the next daily confirmation
+  - if sign-out itself fails, notifications on that device are already off, with no message
+  - showing a notification is tested with the real worker script in a stand-in scope, not in a browser (the headless one has no notifications)
+- **שלב 7, מתוך שלב 5:** לממש `MailSender`, ולהחשיב פסק זמן של הספק כ"אולי נשלח". להגדיר `APP_URL`, מפתח VAPID ומזהה שולח. לבדוק Push באייפון ובאנדרואיד אמיתיים.
+
 ## שלבים
 
 כל שלב מסתיים בגרסה עובדת ובדוקה. תוכנית מפורטת נכתבת לפני תחילת כל שלב.
@@ -45,7 +54,7 @@
 | 2. מלאי | מיקומים, פריטים, חיפוש, סל מחזור ועבודה ללא רשת | עריכה ללא רשת מסתנכרנת. פתיחה חוזרת קוראת רק שינויים. חיפוש ב-5,000 פריטים מהיר | הושלם: [שלב 2](2026-12-17-stage-2-inventory.md) |
 | 3. קבצים | תמונות, קבלות ותעודות אחריות | משתמש זר אינו יכול לקרוא קובץ. קובץ לא מתאים נחסם | הושלם: [שלב 3](2026-12-17-stage-3-files.md) |
 | 4. שיתוף | הזמנות, חברים, העברת בעלות ומעבר בין בתים | קישור פועל פעם אחת ורק לשבעה ימים. חבר שהוסר מאבד גישה | הושלם: [שלב 4](2026-12-17-stage-4-sharing.md) |
-| 5. אחריות | אזור אחריות, Push ומייל | כל סף נשלח פעם אחת, בשעה ובשפה הנכונות | תיכתב בהמשך |
+| 5. אחריות | אזור אחריות, Push ומייל | כל סף נשלח פעם אחת, בשעה ובשפה הנכונות | הושלם: [שלב 5](2026-12-17-stage-5-warranty.md) |
 | 6. אדמין | ניהול משתמשים, אישור מחיקות, תקלות ומצב חיסכון | מי שאינו אדמין נחסם בשרת. מחיקה אינה מתבצעת ללא אישור | תיכתב בהמשך |
 | 7. ענן | `staging` ואז `production` | בדיקות הענן עברו, והפריסה ל-`production` אושרה במפורש | תיכתב בהמשך |
 

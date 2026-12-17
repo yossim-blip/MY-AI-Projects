@@ -6,21 +6,22 @@ vi.mock("firebase/firestore", () => ({
   doc: (_d: unknown, ...p: string[]) => p.join("/"), collection: (_d: unknown, p: string) => p, serverTimestamp: () => "now",
   setDoc: m.setDoc, updateDoc: m.updateDoc, deleteDoc: m.deleteDoc, getDocs: m.getDocs,
 }));
-import { disablePush, enablePush, isPushOnHere, pushSupport, refreshPush, unsubscribeDevice } from "./pushClient";
+import { disablePush, dropForeignPush, enablePush, isPushOnHere, pushSupport, refreshPush, unsubscribeDevice } from "./pushClient";
 
 const unsubscribe = vi.fn(async () => true);
+const closeShown = vi.fn();
 /** A browser with push, and the answer it gives when asked for permission. */
 function browser(permission: NotificationPermission = "default", answer: NotificationPermission = "granted") {
   const n = { permission, requestPermission: vi.fn(async () => { n.permission = answer; return answer; }) };
   vi.stubGlobal("Notification", n);
   vi.stubGlobal("PushManager", class {});
-  Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { getRegistration: async () => ({ pushManager: { getSubscription: async () => ({ unsubscribe }) } }) } });
+  Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { getRegistration: async () => ({ getNotifications: async () => [{ close: closeShown }], pushManager: { getSubscription: async () => ({ unsubscribe }) } }) } });
   return n;
 }
 const ua = (v: string) => vi.spyOn(navigator, "userAgent", "get").mockReturnValue(v);
 
 beforeEach(() => {
-  localStorage.clear(); unsubscribe.mockClear();
+  localStorage.clear(); unsubscribe.mockClear(); closeShown.mockClear();
   for (const f of Object.values(m)) f.mockReset().mockResolvedValue(undefined);
   m.getDocs.mockResolvedValue({ empty: true });
   vi.stubEnv("VITE_USE_EMULATORS", "true");
@@ -63,6 +64,45 @@ test("a failed save leaves the switch off", async () => {
   await expect(enablePush("u1")).rejects.toThrow();
   expect(isPushOnHere("u1")).toBe(false);
 });
+test("when the last step fails everything is undone, so the server keeps no device the switch does not show", async () => {
+  browser();
+  m.updateDoc.mockRejectedValue(new Error("x"));
+  await expect(enablePush("u1")).rejects.toThrow();
+  expect(m.deleteDoc).toHaveBeenCalledWith(m.setDoc.mock.lastCall![0]);
+  expect(unsubscribe).toHaveBeenCalled();
+  expect(isPushOnHere("u1")).toBe(false);
+});
+test("a server that does not answer ends in an error instead of waiting for ever", async () => {
+  browser();
+  m.setDoc.mockReturnValue(new Promise(() => {}));
+  vi.useFakeTimers();
+  const result = expect(enablePush("u1")).rejects.toThrow();
+  await vi.advanceTimersByTimeAsync(10_100);
+  await result;
+  m.setDoc.mockResolvedValue(undefined);
+  await enablePush("u1");
+  m.deleteDoc.mockReturnValue(new Promise(() => {}));
+  const off = disablePush("u1");
+  await vi.advanceTimersByTimeAsync(10_100);
+  await off; // off on this device at once; the server hears later
+  vi.useRealTimers();
+  expect(isPushOnHere("u1")).toBe(false);
+});
+describe("a session that ended without the sign-out button", () => {
+  test.each([[null], ["u2"]])("next is %s: the previous person's subscription ends and shown alerts close", async (next) => {
+    browser(); await enablePush("u1");
+    await dropForeignPush(next);
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+    expect(closeShown).toHaveBeenCalledTimes(1);
+    expect(isPushOnHere("u1")).toBe(false);
+  });
+  test("the same person keeps it", async () => {
+    browser(); await enablePush("u1");
+    await dropForeignPush("u1");
+    expect(unsubscribe).not.toHaveBeenCalled();
+    expect(isPushOnHere("u1")).toBe(true);
+  });
+});
 test("turning off forgets this device; the account's choice ends with the last device", async () => {
   browser();
   await enablePush("u1"); m.updateDoc.mockClear();
@@ -100,17 +140,19 @@ describe("sign-out", () => {
     await done;
     vi.useRealTimers();
   });
-  test("does nothing when push was never turned on here", async () => {
+  test("a subscription without a record here is ended too", async () => {
+    browser();
     await unsubscribeDevice("u1");
     expect(m.deleteDoc).not.toHaveBeenCalled();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 });
 describe("at start", () => {
-  test("the device is confirmed at most once a week", async () => {
+  test("the device is confirmed at most once a day", async () => {
     browser(); await enablePush("u1"); m.setDoc.mockClear();
     await refreshPush("u1");
     expect(m.setDoc).not.toHaveBeenCalled();
-    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 8 * 86_400_000);
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 86_400_001);
     await refreshPush("u1");
     expect(m.setDoc).toHaveBeenCalledTimes(1);
   });

@@ -1,12 +1,12 @@
 /**
  * Warranty alerts in the service worker (loaded by the generated one, see vite.config.ts).
- * The server sends data only: { data: { title, body, url } }. Browsers require a visible notification for every push.
+ * The server sends data only: { data: { title, body, url, lang, dir } }. Browsers require a visible notification for every push.
  */
 self.addEventListener("push", (event) => {
   let data = {};
   try { data = event.data.json().data ?? {}; } catch { /* unreadable: the generic text below is shown */ }
   event.waitUntil(self.registration.showNotification(data.title || "ShelvX", {
-    body: data.body || "", dir: "auto", icon: "/icons/icon-192.png", data: { url: data.url || "/warranty" },
+    body: data.body || "", dir: data.dir || "auto", lang: data.lang || "", icon: "/icons/icon-192.png", data: { url: data.url || "/warranty" },
   }));
 });
 

@@ -46,10 +46,10 @@
 
 ```text
 shared/src/alerts.ts                 thresholds, due threshold, sending hours
-functions/src/alerts/{find,deliver,messages,senders,index}.ts
+functions/src/alerts/{run,deliver,messages,senders,index}.ts
 functions/src/alerts.emulator.test.ts
 app/src/warranty/WarrantyPage.tsx
-app/src/alerts/{pushClient,alertsApi}.ts, AlertSettings.tsx
+app/src/alerts/pushClient.ts, AlertSettings.tsx
 app/public/push-sw.js                service worker part that shows a push
 tests/rules/devices.test.ts, e2e/warranty.spec.ts, scripts/run-alerts.mjs
 ```
@@ -80,7 +80,7 @@ interface MailSender { send(m: { to: string; subject: string; text: string }): P
 interface PushSender { send(token: string, m: { title: string; body: string; url: string }): Promise<"sent" | "gone"> }
 queueAlerts(db, now): Promise<{ households: number; queued: number }>
 deliverAlerts(db, deps: { mail; push; emails(uids): Promise<Map<string, string>> }, now): Promise<{ sent: number; failed: number }>
-runAlerts(db, deps, now)                                 // both, and records `system/alerts { lastRunAt, sent, failed, error }`
+runAlerts(db, deps, now)                                 // both, and records `system/alerts { lastRunAt, queued, errors, sent, failed }`
 // outbox/{id}: householdId, uid, channel, locale, items[{name, expiresOn, days}], total, status: pending|sending|sent|failed, attempts, code, createdAt, claimedAt
 ```
 

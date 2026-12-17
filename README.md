@@ -3,11 +3,11 @@
 Phone-first PWA for home storage, items, receipts and warranty expiry. Also used on tablet and desktop.
 Hebrew (RTL) and English first. Invite-only beta.
 
-**Status: Stage 4 of 7 (sharing).** Stage 1 gave sign-up, sign-in, beta allowlist, personal household, security
+**Status: Stage 5 of 7 (warranty alerts).** Stage 1 gave sign-up, sign-in, beta allowlist, personal household, security
 rules, responsive shell, settings and PWA. Stage 2 adds the location tree, items, instant search and filters,
 trash with undo, offline use and low-cost sync, and a safe sign-out. Stage 3 adds one photo and up to five
-receipts or documents per item. Stage 4 adds invitations, members and several households per person. The warranty page and
-alerts come in later stages (see `docs/superpowers/plans/2026-12-17-shelvx-roadmap.md`). Everything runs on **local emulators only**
+receipts or documents per item. Stage 4 adds invitations, members and several households per person. Stage 5 adds the
+warranty page and alerts. Administration and the cloud come in later stages (see `docs/superpowers/plans/2026-12-17-shelvx-roadmap.md`). Everything runs on **local emulators only**
 (project `demo-shelvx`); there is no cloud project yet.
 
 ## Prerequisites
@@ -132,12 +132,16 @@ Never disable certificate verification.
 - **Who:** every member, by their own switches under Settings and in their own language. One message lists all the items due.
 - **How:** the hourly `maintenance` function records each threshold (`households/{id}/reminders`) and adds the messages to `outbox` in
   one atomic batch, then delivers them. Two parallel runs cannot alert twice. A failed message is tried three times and then kept as
-  `failed`. One that was cut off in the middle is not repeated, because it may have been sent. Messages are deleted after 30 days.
+  `failed`. One that was cut off in the middle is not repeated, because it may have been sent. The person, the
+  device and the items are checked again when sending, so a trashed item or a changed date is left out. Each device has its own
+  message. The outbox holds no item names, and is emptied after 30 days.
 - **Local only for now:** no mail provider is chosen. Under the emulators emails and pushes are written to `devMessages`; elsewhere an
   email fails with `not_configured`. A provider needs one `MailSender` in `functions/src/alerts/senders.ts`. Real push also needs
   `VITE_FIREBASE_VAPID_KEY` and `VITE_FIREBASE_MESSAGING_SENDER_ID` in the app and `APP_URL` in the functions (Stage 7).
-- **Push is per device** (`users/{uid}/devices`). Signing out ends it, so the next person on a shared phone sees nothing. On iPhone and
+- **Push is per device** (`users/{uid}/devices`). Signing out ends it, also when the session was ended from
+  elsewhere (the server skips devices not confirmed since a password reset), so the next person on a shared phone sees nothing. On iPhone and
   iPad it works only from the Home Screen, and Settings says so.
+- **Several households:** an alert names its household, and its link offers to open that one.
 - **Try it:** `npm run demo -- you@example.com`, then `npm run alerts`. Running it again sends nothing new.
 
 ## Layout

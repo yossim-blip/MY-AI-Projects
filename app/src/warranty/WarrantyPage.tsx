@@ -1,21 +1,30 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { daysLeft, warrantyLists } from "@shelvx/shared";
-import { useInventory } from "../inventory/InventoryProvider";
+import { useHouseholds } from "../households/HouseholdsProvider";
+import { switchHousehold } from "../households/householdsApi";
+import { useInventory, useWriteContext } from "../inventory/InventoryProvider";
 import { formatDate } from "../items/format";
 
 const PAGE = 100;
 
-/** Warranties that need attention: ending within 30 days (nearest first) and already ended (latest first). */
+/**
+ * Warranties that need attention: ending within 30 days (nearest first) and already ended (latest first).
+ * Alerts link here with `?home=<household id>`; when another household is open, the page offers to open that one.
+ */
 export function WarrantyPage() {
   const { t } = useTranslation();
   const { items, tree, today, loaded } = useInventory();
   const [limit, setLimit] = useState(PAGE);
+  const { uid, householdId } = useWriteContext();
+  const [params] = useSearchParams();
+  const about = useHouseholds().find((h) => h.id === params.get("home") && h.id !== householdId);
+  const [failed, setFailed] = useState(false);
   const { soon, expired } = useMemo(() => warrantyLists(items, today), [items, today]);
   if (!loaded) return <p role="status">{t("app.loading")}</p>;
 
-  const count = (key: "left" | "ago", n: number) => t(`warranty.${key}.${n === 1 ? "one" : "many"}`, { n });
+  const count = (key: "left" | "ago", n: number) => t(`warranty.${key}.${n === 1 ? "one" : n === 2 ? "two" : "many"}`, { n });
   const row = (i: (typeof soon)[number], ended: boolean) => {
     const days = daysLeft(i.warrantyExpiresOn!, today);
     const date = formatDate(i.warrantyExpiresOn!);
@@ -44,6 +53,13 @@ export function WarrantyPage() {
   return (
     <section className="stack">
       <h1>{t("nav.warranty")}</h1>
+      {about && (
+        <div className="panel stack">
+          <p>{t("warranty.otherHome", { name: about.name })}</p>
+          <button type="button" className="primary" onClick={() => { setFailed(false); switchHousehold(uid, about.id).catch(() => setFailed(true)); }}>{t("warranty.openHome")}</button>
+          {failed && <p role="alert">{t("sharing.switcher.failed")}</p>}
+        </div>
+      )}
       {items.every((i) => i.warrantyExpiresOn === null) ? (
         <div className="empty stack">
           <h2>{t("empty.warranty.title")}</h2>

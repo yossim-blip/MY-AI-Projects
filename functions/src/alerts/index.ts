@@ -3,17 +3,19 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { onRequest } from "firebase-functions/v2/https";
-import { runAlerts, type AlertDeps } from "./run";
+import { runAlerts, type AlertAccount, type AlertDeps } from "./run";
 import { fcmSender, localMail, localPush, unconfiguredMail } from "./senders";
 
 const emulated = process.env.FUNCTIONS_EMULATOR === "true";
 
-/** Verified addresses of accounts that are not disabled. */
-async function verifiedEmails(uids: string[]): Promise<Map<string, string>> {
-  const found = new Map<string, string>();
+/** Accounts that are not disabled, by uid. */
+async function activeAccounts(uids: string[]): Promise<Map<string, AlertAccount>> {
+  const found = new Map<string, AlertAccount>();
   for (let i = 0; i < uids.length; i += 100) {
     const { users } = await getAuth().getUsers(uids.slice(i, i + 100).map((uid) => ({ uid })));
-    for (const u of users) if (u.email && u.emailVerified && !u.disabled) found.set(u.uid, u.email);
+    for (const u of users) {
+      if (!u.disabled) found.set(u.uid, { email: u.email && u.emailVerified ? u.email : null, validAfter: Date.parse(u.tokensValidAfterTime ?? "") || 0 });
+    }
   }
   return found;
 }
@@ -21,8 +23,10 @@ async function verifiedEmails(uids: string[]): Promise<Map<string, string>> {
 /** Services for the current environment. */
 export function alertDeps(): AlertDeps {
   const db = getFirestore();
+  const appUrl = process.env.APP_URL ?? (emulated ? "http://localhost:5173" : null);
+  if (!appUrl) throw new Error("APP_URL is not set: alerts would link nowhere.");
   return {
-    emails: verifiedEmails, appUrl: process.env.APP_URL ?? "http://localhost:5173",
+    accounts: activeAccounts, appUrl,
     mail: emulated ? localMail(db) : unconfiguredMail, push: emulated ? localPush(db) : fcmSender(getMessaging()),
   };
 }

@@ -24,8 +24,8 @@ beforeEach(() => {
 const click = (url: string) => fire("notificationclick", { notification: { close: vi.fn(), data: { url } } });
 
 test("a push shows its title and text", async () => {
-  await fire("push", { data: { json: () => ({ data: { title: "T", body: "B", url: "/warranty" } }) } });
-  expect(show).toHaveBeenCalledWith("T", expect.objectContaining({ body: "B", dir: "auto", data: { url: "/warranty" } }));
+  await fire("push", { data: { json: () => ({ data: { title: "T", body: "B", url: "/warranty", lang: "he", dir: "rtl" } }) } });
+  expect(show).toHaveBeenCalledWith("T", expect.objectContaining({ body: "B", dir: "rtl", lang: "he", data: { url: "/warranty" } }));
 });
 test("an unreadable push still shows something", async () => {
   await fire("push", { data: null });

@@ -5,10 +5,13 @@ import { MemoryRouter } from "react-router-dom";
 import { fake, item, loc, resetFake } from "../test/fakeInventory";
 
 vi.mock("../inventory/InventoryProvider", async () => (await import("../test/fakeInventory")).providerMock());
+const m = vi.hoisted(() => ({ homes: [{ id: "h1", name: "Mine" }], switchHousehold: vi.fn(async () => {}) }));
+vi.mock("../households/HouseholdsProvider", () => ({ useHouseholds: () => m.homes }));
+vi.mock("../households/householdsApi", () => ({ switchHousehold: m.switchHousehold }));
 import { initI18n, setLocale } from "../i18n";
 import { WarrantyPage } from "./WarrantyPage";
 
-const show = () => render(<MemoryRouter><WarrantyPage /></MemoryRouter>);
+const show = (url = "/warranty") => render(<MemoryRouter initialEntries={[url]}><WarrantyPage /></MemoryRouter>);
 const rows = (name: string) => within(screen.getByRole("list", { name })).getAllByRole("listitem");
 beforeEach(async () => { resetFake(); fake.locations = [loc("l1", "Shed")]; localStorage.clear(); await initI18n(); await setLocale("en"); });
 
@@ -26,6 +29,29 @@ test("soon is nearest first and ended is latest first, with the days; far and un
   expect(ended[1]).toMatch(/Item old.*Ended 10 days ago/);
   expect(screen.getByRole("link", { name: /Item today/ })).toHaveAttribute("href", "/items/today");
   expect(soon[0]).toContain("Shed");
+});
+test("an alert about another household offers to open it", async () => {
+  m.homes = [{ id: "h1", name: "Mine" }, { id: "h2", name: "Parents" }];
+  const { unmount } = show("/warranty?home=h2");
+  expect(screen.getByText("This alert is about another household: Parents")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Open it" }));
+  expect(m.switchHousehold).toHaveBeenCalledWith("u1", "h2");
+  m.switchHousehold.mockRejectedValueOnce(new Error("x"));
+  await userEvent.click(screen.getByRole("button", { name: "Open it" }));
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  unmount();
+  for (const url of ["/warranty?home=h1", "/warranty?home=left", "/warranty"]) {
+    const r = show(url);
+    expect(screen.queryByRole("button", { name: "Open it" })).not.toBeInTheDocument();
+    r.unmount();
+  }
+});
+test("two days have their own word", async () => {
+  fake.items = [item("a", { warrantyExpiresOn: "2026-12-19" }), item("b", { warrantyExpiresOn: "2026-12-15" })];
+  await setLocale("he");
+  show();
+  expect(screen.getByText("נותרו יומיים")).toBeInTheDocument();
+  expect(screen.getByText("הסתיימה לפני יומיים")).toBeInTheDocument();
 });
 test("without dated items an explanation is shown; with only far ones, that nothing ends soon", () => {
   fake.items = [item("a")];

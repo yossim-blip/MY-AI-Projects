@@ -52,7 +52,7 @@ export function AlertSettings() {
           disabled={support !== "ready" || !online} onChange={(e) => void onPush(e.target.checked)} />
         <label htmlFor="al-push">{t("alerts.push")}</label>
       </div>
-      {note && <p id="al-note" role="status" className="muted">{t(`alerts.${note}`)}</p>}
+      {note && <p id="al-note" role={refused ? "status" : undefined} className="muted">{t(`alerts.${note}`)}</p>}
       <div className="consent">
         <input id="al-email" type="checkbox" role="switch" checked={email} onChange={(e) => void onEmail(e.target.checked)} />
         <label htmlFor="al-email">{t("alerts.email", { email: ready.email })}</label>

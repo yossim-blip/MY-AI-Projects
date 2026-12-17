@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { addDays, todayIn } from "@shelvx/shared";
-import { adminCreateItem, deviceCount, householdIdOf, invite, messagesTo, runAlertJob, seedLocation, serverProfile, uniqueEmail } from "./seed";
+import { adminCreateItem, deviceCount, deviceTokens, householdIdOf, invite, messagesTo, runAlertJob, seedLocation, serverProfile, uniqueEmail } from "./seed";
 import { exact, navLink, pick, readyForOffline, signOutViaSettings, signUpReady, tr } from "./helpers";
 
 test.describe.configure({ timeout: 60_000 });
@@ -68,7 +68,7 @@ test("a due item gives one email and one push in the person's language, and a se
   expect(sent.map((m) => m.channel).sort()).toEqual(["email", "push"]);
   const title = pick(info, "האחריות מסתיימת בקרוב: Drill", "Warranty ends soon: Drill");
   expect(sent.find((m) => m.channel === "email")).toMatchObject({ subject: title, text: expect.stringContaining(pick(info, "נותרו 7 ימים", "7 days left")) });
-  expect(sent.find((m) => m.channel === "push")).toMatchObject({ title, url: "/warranty" });
+  expect(sent.find((m) => m.channel === "push")).toMatchObject({ title, url: `/warranty?home=${hid}` });
 });
 
 test("switched-off email is respected and signing out forgets the device", async ({ page }, info) => {
@@ -79,11 +79,12 @@ test("switched-off email is respected and signing out forgets the device", async
   await expect.poll(async () => (await serverProfile(email)).emailEnabled).toBe(false);
   await pushSwitch(page, info).click();
   await expect.poll(() => deviceCount(email)).toBe(1);
+  const tokens = await deviceTokens(email);
   await signOutViaSettings(page, info);
   expect(await deviceCount(email)).toBe(0);
   await adminCreateItem(hid, loc, "Drill", { warrantyExpiresOn: addDays(today(), 7) });
   await runAlertJob(morning());
-  expect(await messagesTo(email)).toEqual([]);
+  expect(await messagesTo(email, tokens)).toEqual([]);
 });
 
 test("a refused permission is explained and changes nothing", async ({ page }, info) => {

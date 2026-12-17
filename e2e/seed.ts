@@ -174,19 +174,19 @@ export async function runAlertJob(at: Date): Promise<void> {
   if (!res.ok) throw new Error(`alert job: ${res.status} ${await res.text()}`);
 }
 
-/** Emails to an address and pushes to its account's devices, as the local senders stored them. */
-export async function messagesTo(email: string): Promise<{ channel: string; subject?: string; text?: string; title?: string; body?: string; url?: string }[]> {
-  const { db } = admin();
-  const devices = (await db.collection(`users/${await uidOf(email)}/devices`).get()).docs.map((d) => d.get("fcmToken") as string);
-  return (await db.collection("devMessages").where("to", "in", [email, ...devices]).get()).docs.map((d) => d.data() as { channel: string });
+/** Push addresses registered for an account. */
+export async function deviceTokens(email: string): Promise<string[]> {
+  return (await admin().db.collection(`users/${await uidOf(email)}/devices`).get()).docs.map((d) => d.get("fcmToken") as string);
+}
+export const deviceCount = async (email: string): Promise<number> => (await deviceTokens(email)).length;
+
+/** Emails to an address and pushes to its devices (or the given tokens), as the local senders stored them. */
+export async function messagesTo(email: string, tokens?: string[]): Promise<{ channel: string; subject?: string; text?: string; title?: string; body?: string; url?: string }[]> {
+  const to = [email, ...(tokens ?? await deviceTokens(email))];
+  return (await admin().db.collection("devMessages").where("to", "in", to).get()).docs.map((d) => d.data() as { channel: string });
 }
 
 /** The profile document as stored on the server. */
 export async function serverProfile(email: string): Promise<Record<string, any>> {
   return (await admin().db.doc(`users/${await uidOf(email)}`).get()).data() ?? {};
-}
-
-/** Number of devices registered for push. */
-export async function deviceCount(email: string): Promise<number> {
-  return (await admin().db.collection(`users/${await uidOf(email)}/devices`).get()).size;
 }
