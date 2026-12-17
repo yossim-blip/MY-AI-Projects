@@ -4,7 +4,7 @@
  */
 import { FILE_LIMITS, PHOTO_TYPES, cleanFileName, detectFileType, fitWithin, type FileType } from "@shelvx/shared";
 
-export type FileErrorCode = "empty" | "unsupported" | "tooLarge" | "unreadable" | "network" | "denied" | "unknown";
+export type FileErrorCode = "empty" | "unsupported" | "tooLarge" | "unreadable" | "network" | "denied" | "notAdded" | "unknown";
 /** A file problem the user can understand; `code` selects the translated message (`files.error.<code>`). */
 export class FileError extends Error {
   constructor(readonly code: FileErrorCode) { super(code); this.name = "FileError"; }

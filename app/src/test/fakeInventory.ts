@@ -60,10 +60,10 @@ export function resetFake(): void {
 }
 
 /** Factory for `vi.mock("../inventory/InventoryProvider", ...)`. */
-export async function providerMock() {
+export async function providerMock(onError: (e: Error) => void = () => {}) {
   const React = await import("react");
   return {
-    useWriteContext: () => ({ uid: "u1", householdId: "h1", onError: () => {} }),
+    useWriteContext: () => ({ uid: "u1", householdId: "h1", onError }),
     useInventory: () => {
       const [, force] = React.useReducer((n: number) => n + 1, 0);
       React.useEffect(() => { const off = fake.subscribe(force); return () => { off(); }; }, []);

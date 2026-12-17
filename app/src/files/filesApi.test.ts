@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { FileRef } from "@shelvx/shared";
 import { FileError } from "./prepareFile";
 
@@ -15,7 +15,7 @@ vi.mock("firebase/firestore", () => ({
   arrayUnion: (v: unknown) => ({ arrayUnion: v }), arrayRemove: (v: unknown) => ({ arrayRemove: v }),
   updateDoc: m.updateDoc,
 }));
-import { addDocument, readFile, removeDocument, removePhoto, setPhoto } from "./filesApi";
+import { READ_TIMEOUT_MS, UPLOAD_STALL_MS, addDocument, readFile, removeDocument, removePhoto, setPhoto } from "./filesApi";
 
 const task = (run: (on: { next: Cb; error: (e: unknown) => void; done: () => void }) => void) => ({
   cancel: vi.fn(),
@@ -158,5 +158,61 @@ describe("readFile", () => {
     expect(m.getBlob.mock.calls[0]![0].fullPath).toBe(old.path);
     expect(out.type).toBe("image/jpeg");
     expect(out.size).toBe(1);
+  });
+});
+
+describe("stalled connections (still online, no offline event)", () => {
+  afterEach(() => vi.useRealTimers());
+  test("an upload with no progress for UPLOAD_STALL_MS is cancelled and rejects with 'network'", async () => {
+    vi.useFakeTimers();
+    const t = hangTask();
+    m.upload.mockReturnValue(t);
+    const p = expect(setPhoto(ctx, "i1", null, prepared, () => {})).rejects.toMatchObject({ code: "network" });
+    await vi.advanceTimersByTimeAsync(UPLOAD_STALL_MS);
+    await p;
+    expect(t.cancel).toHaveBeenCalled();
+    expect(m.updateDoc).not.toHaveBeenCalled();
+  });
+  test("progress keeps a slow upload alive, even when the whole upload takes longer than the stall limit", async () => {
+    vi.useFakeTimers();
+    let cb!: { next: Cb; done: () => void };
+    const t = { cancel: vi.fn(), on(_e: string, next: Cb, _err: unknown, done: () => void) { cb = { next, done }; } };
+    m.upload.mockReturnValue(t);
+    const p = setPhoto(ctx, "i1", null, prepared, () => {});
+    for (const bytes of [100, 200, 300]) {
+      await vi.advanceTimersByTimeAsync(UPLOAD_STALL_MS - 1000);
+      cb.next({ bytesTransferred: bytes, totalBytes: 400 });
+    }
+    cb.next({ bytesTransferred: 400, totalBytes: 400 }); cb.done();
+    await expect(p).resolves.toBeUndefined();
+    expect(t.cancel).not.toHaveBeenCalled();
+  });
+  test("a download with no answer for READ_TIMEOUT_MS rejects with 'network' instead of loading forever", async () => {
+    vi.useFakeTimers();
+    m.getBlob.mockReturnValue(new Promise(() => {}));
+    const p = expect(readFile(old)).rejects.toMatchObject({ code: "network" });
+    await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
+    await p;
+  });
+});
+
+describe("onRejected: the caller shows a refusal in place instead of the global alert", () => {
+  const denied = () => Object.assign(new Error("denied"), { code: "permission-denied" });
+  test("a refused document add reports 'notAdded', deletes the file and does not use ctx.onError", async () => {
+    m.updateDoc.mockRejectedValue(denied());
+    const onRejected = vi.fn();
+    await addDocument(ctx, "i1", prepared, () => {}, onRejected);
+    await vi.waitFor(() => expect(onRejected).toHaveBeenCalledWith(expect.objectContaining({ code: "notAdded" })));
+    expect(m.del).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+  });
+  test("a refused photo update reports 'denied' there; any other failure reports 'unknown'", async () => {
+    const onRejected = vi.fn();
+    m.updateDoc.mockRejectedValueOnce(denied());
+    await setPhoto(ctx, "i1", null, prepared, () => {}, onRejected);
+    await vi.waitFor(() => expect(onRejected).toHaveBeenLastCalledWith(expect.objectContaining({ code: "denied" })));
+    m.updateDoc.mockRejectedValueOnce(new Error("boom"));
+    await setPhoto(ctx, "i1", null, prepared, () => {}, onRejected);
+    await vi.waitFor(() => expect(onRejected).toHaveBeenLastCalledWith(expect.objectContaining({ code: "unknown" })));
   });
 });

@@ -172,7 +172,7 @@ test("two members add a fifth document at the same time: five remain, one sees a
   await Promise.all([docInput(pageB, info).setInputFiles(pdfFile("b.pdf")), docInput(page, info).setInputFiles(pdfFile("a.pdf"))]);
 
   await expect(page.getByText("a.pdf", { exact: true })).toBeVisible();
-  await expect(pageB.getByRole("alert")).toBeVisible({ timeout: 20_000 });
+  await expect(pageB.getByRole("alert").filter({ hasText: tr(info, "files.error.notAdded") })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect.poll(async () => (await serverItem(hid, id)).documents.map((d: { originalName: string }) => d.originalName).sort()).toEqual(["a.pdf", "d1.pdf", "d2.pdf", "d3.pdf", "d4.pdf"]);
   await expect.poll(async () => (await storedFiles(hid, id)).length, { timeout: 15_000 }).toBe(5); // B's file was deleted again

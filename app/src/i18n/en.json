@@ -306,6 +306,7 @@
       "unreadable": "The file could not be read. It may be damaged.",
       "network": "The connection was lost before the upload finished. Try again.",
       "denied": "You are not allowed to add files to this item.",
+      "notAdded": "Not added: the item already has 5 documents, or you no longer have access to it.",
       "unknown": "The upload failed. Try again."
     }
   },
@@ -316,6 +317,9 @@
     "error": "A change could not be saved.",
     "errorPermission": "A change could not be saved: you are not allowed to make it.",
     "errorNotFound": "A change could not be saved: the item no longer exists.",
+    "errorFile": "A file could not be uploaded.",
+    "errorFileNetwork": "A file was not uploaded: the connection was lost. Open the item and try again.",
+    "errorFileNotAdded": "A file was not added: the item already has 5 documents, or you no longer have access.",
     "dismiss": "Dismiss"
   }
 }

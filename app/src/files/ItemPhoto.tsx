@@ -4,6 +4,7 @@ import { useWriteContext, type ItemRow } from "../inventory/InventoryProvider";
 import { useOnline } from "../shell/useOnline";
 import { FileButtons } from "./FileButtons";
 import { removePhoto, setPhoto } from "./filesApi";
+import { reportLate, useMounted } from "./lateError";
 import { FileError, prepareFile, type FileErrorCode } from "./prepareFile";
 import { usePhotoUrl } from "./useFileUrl";
 import styles from "./files.module.css";
@@ -19,6 +20,7 @@ export function ItemPhoto({ item }: { item: ItemRow }) {
   const online = useOnline();
   const view = usePhotoUrl(item.photo);
   const reasonId = useId();
+  const mounted = useMounted();
   const [progress, setProgress] = useState<number | "preparing" | null>(null);
   const [error, setError] = useState<FileErrorCode | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -32,11 +34,13 @@ export function ItemPhoto({ item }: { item: ItemRow }) {
     try {
       const prepared = await prepareFile(file, "photo");
       setProgress(0);
-      await setPhoto(ctx, item.id, item.photo, prepared, setProgress);
+      await setPhoto(ctx, item.id, item.photo, prepared, setProgress, (refusal) => {
+        if (mounted.current) setError(refusal.code); else reportLate(ctx, refusal);
+      });
     } catch (e) {
-      setError(e instanceof FileError ? e.code : "unknown");
+      if (mounted.current) setError(e instanceof FileError ? e.code : "unknown"); else reportLate(ctx, e);
     } finally {
-      setProgress(null);
+      if (mounted.current) setProgress(null);
     }
   }
 

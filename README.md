@@ -97,7 +97,7 @@ Never disable certificate verification.
 - **Documents change one at a time** (add one or remove one): this keeps the Firestore rule within its 1,000-expression
   limit. Two members adding a fifth document at once: the second is refused and sees an error.
 - **Offline:** photos viewed once are kept in Cache Storage (`shelvx-photos`, the 200 newest) and wiped on sign-out
-  and on "delete local data". A photo never viewed on this device says a connection is needed. Documents are never
+ . A photo never viewed on this device says a connection is needed. Documents are never
   cached. Adding or replacing needs a connection (the controls say so); an upload cut by going offline fails at once.
 - **Camera:** touch devices get a "take photo" button next to "choose file".
 - Needs the Storage emulator on port 9199 (`npm run dev` starts it).

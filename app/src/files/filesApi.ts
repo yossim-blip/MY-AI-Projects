@@ -12,6 +12,11 @@ import { db, storage } from "../firebase";
 import type { WriteContext } from "../inventory/inventoryApi";
 import { FileError, type FileErrorCode, type PreparedFile } from "./prepareFile";
 
+/** An upload with no progress for this long is cancelled: the phone may think it is online while packets are lost. */
+export const UPLOAD_STALL_MS = 30_000;
+/** A download with no answer for this long stops loading (the SDK cannot abort it; the late result is ignored). */
+export const READ_TIMEOUT_MS = 60_000;
+
 const toError = (e: unknown) => (e instanceof Error ? e : new Error(String(e)));
 const itemDoc = (ctx: WriteContext, itemId: string) => doc(db, `households/${ctx.householdId}/items/${itemId}`);
 /** Removes a stored file; a failure is silent because the purge of the item deletes leftovers. */
@@ -31,35 +36,50 @@ function upload(ctx: WriteContext, itemId: string, file: PreparedFile, onProgres
   const path = itemFilePath(ctx.householdId, itemId, crypto.randomUUID());
   const task = uploadBytesResumable(storageRef(storage, path), file.blob, { contentType: file.contentType, cacheControl: "private, no-store" });
   return new Promise((resolve, reject) => {
-    const finish = (settle: () => void) => { window.removeEventListener("offline", onOffline); settle(); };
-    const onOffline = () => { task.cancel(); finish(() => reject(new FileError("network"))); };
+    let stall: ReturnType<typeof setTimeout>;
+    const finish = (settle: () => void) => { clearTimeout(stall); window.removeEventListener("offline", onOffline); settle(); };
+    const cutOff = () => { task.cancel(); finish(() => reject(new FileError("network"))); };
+    const onOffline = cutOff;
+    const watch = () => { clearTimeout(stall); stall = setTimeout(cutOff, UPLOAD_STALL_MS); };
     window.addEventListener("offline", onOffline);
+    watch();
     task.on("state_changed",
-      (s) => onProgress(s.bytesTransferred / s.totalBytes),
+      (s) => { watch(); onProgress(s.bytesTransferred / s.totalBytes); },
       (e) => finish(() => reject(new FileError(fileErrorCode(e)))),
       () => finish(() => resolve({ path, contentType: file.contentType, size: file.blob.size, originalName: file.originalName })));
   });
 }
 
-/** Starts the item update; `accepted` runs when the server took it, `rejected` when it refused it (after `ctx.onError`). */
-function commit(ctx: WriteContext, itemId: string, changes: Record<string, unknown>, accepted: () => void, rejected: () => void): void {
+/** Where a refusal of an add or replace is reported: the screen that started it (`onRejected`), else the global alert. */
+export type OnRejected = (e: FileError) => void;
+
+/**
+ * Starts the item update; `accepted` runs when the server took it, `rejected` when it refused it. A refusal goes to
+ * `onRejected` as a `FileError` (`deniedCode` for a permission refusal, else "unknown"), or to `ctx.onError` without one.
+ */
+function commit(ctx: WriteContext, itemId: string, changes: Record<string, unknown>, accepted: () => void, rejected: () => void,
+  onRejected?: OnRejected, deniedCode: FileErrorCode = "denied"): void {
   updateDoc(itemDoc(ctx, itemId), { ...changes, updatedAt: serverTimestamp(), updatedBy: ctx.uid })
-    .then(accepted, (e) => { rejected(); ctx.onError(toError(e)); });
+    .then(accepted, (e) => {
+      rejected();
+      if (onRejected) onRejected(new FileError(errorCode(e) === "permission-denied" ? deniedCode : "unknown"));
+      else ctx.onError(toError(e));
+    });
 }
 
 /**
  * Uploads a photo and makes it the item's photo. Resolves once the item update has started. The replaced photo
  * (`current`) is deleted only after the server accepted the update; if it refuses, the new file is deleted instead.
  */
-export async function setPhoto(ctx: WriteContext, itemId: string, current: FileRef | null, file: PreparedFile, onProgress: (fraction: number) => void): Promise<void> {
+export async function setPhoto(ctx: WriteContext, itemId: string, current: FileRef | null, file: PreparedFile, onProgress: (fraction: number) => void, onRejected?: OnRejected): Promise<void> {
   const added = await upload(ctx, itemId, file, onProgress);
-  commit(ctx, itemId, { photo: added }, () => { if (current) deleteQuietly(current.path); }, () => deleteQuietly(added.path));
+  commit(ctx, itemId, { photo: added }, () => { if (current) deleteQuietly(current.path); }, () => deleteQuietly(added.path), onRejected);
 }
 
 /** Uploads a document and appends it to the item's documents (the server refuses a sixth one and the file is deleted again). */
-export async function addDocument(ctx: WriteContext, itemId: string, file: PreparedFile, onProgress: (fraction: number) => void): Promise<void> {
+export async function addDocument(ctx: WriteContext, itemId: string, file: PreparedFile, onProgress: (fraction: number) => void, onRejected?: OnRejected): Promise<void> {
   const added = await upload(ctx, itemId, file, onProgress);
-  commit(ctx, itemId, { documents: arrayUnion(added) }, () => {}, () => deleteQuietly(added.path));
+  commit(ctx, itemId, { documents: arrayUnion(added) }, () => {}, () => deleteQuietly(added.path), onRejected, "notAdded");
 }
 
 /** Clears the item's photo, then deletes the file once the server accepted. */
@@ -74,5 +94,9 @@ export function removeDocument(ctx: WriteContext, itemId: string, file: FileRef)
 
 /** Downloads a stored file. The blob is typed from the FileRef, never from what the server reports. */
 export async function readFile(file: Pick<FileRef, "path" | "contentType">): Promise<Blob> {
-  return new Blob([await getBlob(storageRef(storage, file.path))], { type: file.contentType });
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new FileError("network")), READ_TIMEOUT_MS); });
+  try {
+    return new Blob([await Promise.race([getBlob(storageRef(storage, file.path)), timeout])], { type: file.contentType });
+  } finally { clearTimeout(timer!); }
 }

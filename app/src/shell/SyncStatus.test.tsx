@@ -48,6 +48,9 @@ describe("SyncStatus", () => {
     ["permission-denied", /not allowed/],
     ["not-found", /no longer exists/],
     ["internal", /could not be saved\.Dismiss/],
+    ["file-network", /connection was lost/],
+    ["file-notAdded", /already has 5 documents/],
+    ["file-unknown", /file could not be uploaded/],
   ])("a rejected write (%s) shows a translated alert, never raw Firebase text, and it can be dismissed", async (code, text) => {
     s.writeError = code;
     render(<SyncStatus />);

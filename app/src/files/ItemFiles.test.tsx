@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FileRef } from "@shelvx/shared";
 
 const m = vi.hoisted(() => ({
-  prepareFile: vi.fn(), setPhoto: vi.fn(), addDocument: vi.fn(), removePhoto: vi.fn(), removeDocument: vi.fn(), readFile: vi.fn(),
+  prepareFile: vi.fn(), setPhoto: vi.fn(), addDocument: vi.fn(), removePhoto: vi.fn(), removeDocument: vi.fn(), readFile: vi.fn(), onError: vi.fn(),
   photo: { status: "missing" } as { status: string; url?: string },
 }));
-vi.mock("../inventory/InventoryProvider", async () => (await import("../test/fakeInventory")).providerMock());
+vi.mock("../inventory/InventoryProvider", async () => (await import("../test/fakeInventory")).providerMock((e) => m.onError(e)));
 vi.mock("../firebase", () => ({ db: {}, storage: {}, functions: {} }));
 vi.mock("./prepareFile", async (orig) => ({ ...(await orig<typeof import("./prepareFile")>()), prepareFile: m.prepareFile }));
 vi.mock("./filesApi", () => ({
@@ -56,7 +56,7 @@ describe("photo", () => {
     expect(await screen.findByText("Uploading… 50%")).toBeInTheDocument();
     expect(screen.getByLabelText(en.files.photo.choose)).toBeDisabled();
     expect(m.prepareFile).toHaveBeenCalledWith(photoFile, "photo");
-    expect(m.setPhoto).toHaveBeenCalledWith(expect.objectContaining({ householdId: "h1" }), "i1", null, prepared, expect.any(Function));
+    expect(m.setPhoto).toHaveBeenCalledWith(expect.objectContaining({ householdId: "h1" }), "i1", null, prepared, expect.any(Function), expect.any(Function));
     finish();
     await waitFor(() => expect(screen.getByLabelText(en.files.photo.choose)).toBeEnabled());
     expect(screen.queryByText(/Uploading/)).toBeNull();
@@ -156,7 +156,7 @@ describe("documents", () => {
     const pdf = new File(["%PDF-1.7"], "w.pdf", { type: "application/pdf" });
     await user().upload(screen.getByLabelText(en.files.documents.choose), pdf);
     expect(m.prepareFile).toHaveBeenCalledWith(pdf, "document");
-    await waitFor(() => expect(m.addDocument).toHaveBeenCalledWith(expect.objectContaining({ householdId: "h1" }), "i1", prepared, expect.any(Function)));
+    await waitFor(() => expect(m.addDocument).toHaveBeenCalledWith(expect.objectContaining({ householdId: "h1" }), "i1", prepared, expect.any(Function), expect.any(Function)));
   });
   test("a photographed document is named with the date, since cameras call every file image.jpg", async () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
@@ -213,5 +213,39 @@ describe("documents", () => {
     await u.click(within(dialog).getByRole("button", { name: en.files.documents.close }));
     await u.click(screen.getByRole("button", { name: "Open w.pdf" }));
     expect(await within(await screen.findByRole("dialog")).findByRole("alert")).toHaveTextContent(en.files.documents.loadError);
+  });
+});
+
+describe("failures that surface after the upload call returned or the page was left", () => {
+  const pdfFile = new File([new Uint8Array(10)], "w.pdf", { type: "application/pdf" });
+  test("a refused add (the item already has five documents) is explained in the documents section, naming the problem", async () => {
+    let refuse!: (e: unknown) => void;
+    m.addDocument.mockImplementation(async (_c, _i, _f, _p, onRejected: (e: unknown) => void) => { refuse = onRejected; });
+    render(<ItemDocuments item={item("i1", { documents: [ref("a.pdf")] }) as never} />);
+    await user().upload(screen.getByLabelText(en.files.documents.choose), pdfFile);
+    await waitFor(() => expect(refuse).toBeTypeOf("function"));
+    act(() => refuse(new FileError("notAdded")));
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.files.error.notAdded);
+    expect(m.onError).not.toHaveBeenCalled();
+  });
+  test("a failed upload after leaving the page is reported through the global alert, not swallowed", async () => {
+    let fail!: (e: unknown) => void;
+    m.addDocument.mockImplementation(() => new Promise((_ok, no) => { fail = no; }));
+    const { unmount } = render(<ItemDocuments item={item("i1", { documents: [] }) as never} />);
+    await user().upload(screen.getByLabelText(en.files.documents.choose), pdfFile);
+    await waitFor(() => expect(fail).toBeTypeOf("function"));
+    unmount();
+    fail(new FileError("network"));
+    await waitFor(() => expect(m.onError).toHaveBeenCalledWith(expect.objectContaining({ code: "file-network" })));
+  });
+  test("the same for a photo", async () => {
+    let fail!: (e: unknown) => void;
+    m.setPhoto.mockImplementation(() => new Promise((_ok, no) => { fail = no; }));
+    const { unmount } = render(<ItemPhoto item={item("i1") as never} />);
+    await user().upload(screen.getByLabelText(en.files.photo.choose), photoFile);
+    await waitFor(() => expect(fail).toBeTypeOf("function"));
+    unmount();
+    fail(new FileError("denied"));
+    await waitFor(() => expect(m.onError).toHaveBeenCalledWith(expect.objectContaining({ code: "file-denied" })));
   });
 });

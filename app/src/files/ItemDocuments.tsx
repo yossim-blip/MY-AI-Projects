@@ -6,6 +6,7 @@ import { useOnline } from "../shell/useOnline";
 import { FileButtons } from "./FileButtons";
 import { formatSize } from "./fileFormat";
 import { addDocument, readFile, removeDocument } from "./filesApi";
+import { reportLate, useMounted } from "./lateError";
 import { FileError, prepareFile, type FileErrorCode } from "./prepareFile";
 import styles from "./files.module.css";
 
@@ -23,6 +24,7 @@ export function ItemDocuments({ item }: { item: ItemRow }) {
   const online = useOnline();
   const reasonId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const mounted = useMounted();
   const [progress, setProgress] = useState<number | "preparing" | null>(null);
   const [error, setError] = useState<FileErrorCode | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -39,11 +41,13 @@ export function ItemDocuments({ item }: { item: ItemRow }) {
     try {
       const prepared = await prepareFile(file, "document");
       setProgress(0);
-      await addDocument(ctx, item.id, prepared, setProgress);
+      await addDocument(ctx, item.id, prepared, setProgress, (refusal) => {
+        if (mounted.current) setError(refusal.code); else reportLate(ctx, refusal);
+      });
     } catch (e) {
-      setError(e instanceof FileError ? e.code : "unknown");
+      if (mounted.current) setError(e instanceof FileError ? e.code : "unknown"); else reportLate(ctx, e);
     } finally {
-      setProgress(null);
+      if (mounted.current) setProgress(null);
     }
   }
 

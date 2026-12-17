@@ -4,6 +4,7 @@ import { useOnline } from "./useOnline";
 
 const WRITE_ERROR_KEYS: Record<string, string> = {
   "permission-denied": "sync.errorPermission", "not-found": "sync.errorNotFound",
+  "file-network": "sync.errorFileNetwork", "file-notAdded": "sync.errorFileNotAdded",
 };
 
 /**
@@ -27,7 +28,7 @@ export function SyncStatus() {
       )}
       {writeError && (
         <div role="alert" className="row" style={{ alignItems: "center", justifyContent: "space-between" }}>
-          <span>{t(WRITE_ERROR_KEYS[writeError] ?? "sync.error")}</span>
+          <span>{t(WRITE_ERROR_KEYS[writeError] ?? (writeError.startsWith("file-") ? "sync.errorFile" : "sync.error"))}</span>
           <button type="button" onClick={clear}>{t("sync.dismiss")}</button>
         </div>
       )}
