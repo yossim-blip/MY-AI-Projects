@@ -102,7 +102,10 @@
       "save": "Could not save. Check your connection and try again.",
       "nameRequired": "Enter a name (up to 80 characters)."
     },
-    "saved": "Saved."
+    "saved": "Saved.",
+    "signOutWarning": "You have changes that have not synced yet. If you sign out now, they will be lost.",
+    "stay": "Stay",
+    "signOutDiscard": "Sign out and discard"
   },
   "locations": {
     "add": "Add location",
@@ -250,5 +253,12 @@
       "daysLeft": "Days left: {{n}}",
       "info": "Items in the trash are deleted for good after 30 days."
     }
+  },
+  "sync": {
+    "offline": "Offline. Changes are saved on this device.",
+    "pendingOne": "1 change waiting to sync",
+    "pending": "{{n}} changes waiting to sync",
+    "error": "A change could not be saved: {{message}}",
+    "dismiss": "Dismiss"
   }
 }

@@ -88,4 +88,23 @@ describe("SettingsPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(m.signOut).toHaveBeenCalledTimes(1);
   });
+
+  test("sign-out with unsynced changes warns; Stay keeps the session", async () => {
+    m.signOut.mockResolvedValueOnce("has_pending");
+    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/not synced yet/);
+    expect(m.signOut).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: "Stay" }));
+    expect(screen.queryByRole("button", { name: "Sign out and discard" })).not.toBeInTheDocument();
+    expect(m.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  test("Sign out and discard signs out with discardPending", async () => {
+    m.signOut.mockResolvedValueOnce("has_pending");
+    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sign out and discard" }));
+    expect(m.signOut).toHaveBeenLastCalledWith({ discardPending: true });
+  });
 });

@@ -15,6 +15,7 @@ export function SettingsPage() {
   const [name, setName] = useState(ready?.household.name ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [warnSignOut, setWarnSignOut] = useState(false);
   const serverConsent = ready?.profile.marketingOptIn.granted;
   const serverName = ready?.household.name;
   useEffect(() => { if (serverConsent !== undefined) setConsent(serverConsent); }, [serverConsent]);
@@ -70,7 +71,16 @@ export function SettingsPage() {
       {saved && <p role="status">{t("settings.saved")}</p>}
       {error && <p role="alert">{t(error)}</p>}
       <p><Link to="/trash">{t("items.trashPage.title")}</Link></p>
-      <button type="button" onClick={() => void signOut()}>{t("auth.signOut")}</button>
+      <button type="button" onClick={() => void signOut().then((r) => setWarnSignOut(r === "has_pending"))}>{t("auth.signOut")}</button>
+      {warnSignOut && (
+        <div role="alert" className="panel stack">
+          <p>{t("settings.signOutWarning")}</p>
+          <div className="row">
+            <button type="button" className="primary" onClick={() => setWarnSignOut(false)}>{t("settings.stay")}</button>
+            <button type="button" onClick={() => void signOut({ discardPending: true })}>{t("settings.signOutDiscard")}</button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

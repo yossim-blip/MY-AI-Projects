@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { onAuthStateChanged, signOut as fbSignOut, type User } from "firebase/auth";
 import { auth } from "../firebase";
 import { setLocale } from "../i18n";
+import { hasPendingChanges, wipeLocalData } from "../inventory/localData";
 import { refreshAuth, runSetup, watchReady, type HouseholdDoc, type Profile } from "./bootstrapClient";
 
 export type Session =
@@ -9,7 +10,12 @@ export type Session =
   | { status: "not_invited"; email: string } | { status: "verify_email"; email: string; stillUnverified: boolean } | { status: "setup_error" }
   | { status: "ready"; uid: string; email: string; emailVerified: boolean; profile: Profile; household: HouseholdDoc };
 
-interface SessionApi { session: Session; retrySetup(): Promise<void>; signOut(): Promise<void> }
+interface SessionApi { session: Session; retrySetup(): Promise<void>; 
+  /**
+   * Signs out and removes this device's inventory data, then reloads. Without `discardPending`, returns
+   * `has_pending` (and does nothing) when changes have not reached the server yet.
+   */
+  signOut(options?: { discardPending?: boolean }): Promise<"signed_out" | "has_pending"> }
 const Ctx = createContext<SessionApi | null>(null);
 
 /** Tracks auth state, runs server setup for signed-in users and exposes the resulting session. */
@@ -64,7 +70,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       try { await refreshAuth(user); } catch { /* offline: setup below reports the failure */ }
       await setup(user, true);
     },
-    signOut: () => fbSignOut(auth),
+    signOut: async (options) => {
+      if (!options?.discardPending && session.status === "ready" && await hasPendingChanges(session.profile.activeHouseholdId)) return "has_pending";
+      await fbSignOut(auth);
+      await wipeLocalData();
+      window.location.reload();
+      return "signed_out";
+    },
   }), [session, setup]);
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

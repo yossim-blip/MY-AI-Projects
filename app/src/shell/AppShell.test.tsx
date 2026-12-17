@@ -19,8 +19,9 @@ vi.mock("../session/SessionProvider", () => ({
 
 vi.mock("../inventory/InventoryProvider", () => ({
   InventoryProvider: ({ children }: { children: unknown }) => children,
+  useClearWriteError: () => () => {},
   useWriteContext: () => ({ uid: "dana", householdId: "h1", onError: () => {} }),
-  useInventory: () => ({ items: [], trash: [], locations: [], loaded: true, today: "2026-12-17", tree: { roots: [], has: () => false } }),
+  useInventory: () => ({ pendingCount: 0, writeError: null, items: [], trash: [], locations: [], loaded: true, today: "2026-12-17", tree: { roots: [], has: () => false } }),
 }));
 
 import { initI18n } from "../i18n";

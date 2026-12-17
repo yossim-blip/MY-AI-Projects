@@ -90,3 +90,37 @@ export async function seedItems(hid: string, count: number, locationId: string, 
 export async function adminUpdateItem(hid: string, id: string, changes: Record<string, unknown>): Promise<void> {
   await admin().db.doc(`households/${hid}/items/${id}`).update({ ...changes, updatedAt: FieldValue.serverTimestamp() });
 }
+
+/** Creates a verified user who is a plain member of an existing household (no allowlist needed). */
+export async function addMember(hid: string, email: string, password: string, locale: "he" | "en"): Promise<string> {
+  const { db } = admin();
+  const uid = await createAuthUser(email, password);
+  await db.doc(`users/${uid}`).set({
+    displayName: "Member", locale, activeHouseholdId: hid, pushEnabled: false, emailEnabled: true,
+    marketingOptIn: { granted: false, changedAt: null, textVersion: "" },
+  });
+  await db.doc(`households/${hid}/members/${uid}`).set({ uid, role: "member", displayName: "Member", joinedAt: Timestamp.now() });
+  return uid;
+}
+
+/** Items of a household as stored on the server, by id. */
+export async function serverItems(hid: string): Promise<Record<string, Record<string, unknown>>> {
+  const snap = await admin().db.collection(`households/${hid}/items`).get();
+  return Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
+}
+
+/** Soft-deletes a location the way the `deleteLocation` function does (as another client). */
+export async function adminDeleteLocation(hid: string, id: string): Promise<void> {
+  await admin().db.doc(`households/${hid}/locations/${id}`).update({ deletedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+}
+
+/** Writes one item with chosen fields as "another client" (server `updatedAt`) and returns its id. */
+export async function adminCreateItem(hid: string, locationId: string, name: string, extra: Record<string, unknown> = {}): Promise<string> {
+  const ref = admin().db.collection(`households/${hid}/items`).doc();
+  await ref.set({
+    name, description: "", quantity: 1, condition: "good", locationId, category: "tools", brand: "", model: "", tags: [],
+    purchaseDate: null, warrantyExpiresOn: null, photo: null, documents: [], createdBy: "seed", updatedBy: "seed",
+    createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(), deletedAt: null, ...extra,
+  });
+  return ref.id;
+}

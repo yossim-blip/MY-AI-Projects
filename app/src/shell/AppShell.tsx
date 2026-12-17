@@ -4,6 +4,7 @@ import { sendEmailVerification } from "firebase/auth";
 import { useTranslation } from "react-i18next";
 import { auth } from "../firebase";
 import { useSession } from "../session/SessionProvider";
+import { SyncStatus } from "./SyncStatus";
 import styles from "./AppShell.module.css";
 
 const NAV = ["items", "locations", "warranty", "settings"] as const;
@@ -41,6 +42,7 @@ export function AppShell() {
             {!resent && <button type="button" onClick={() => void resend()}>{t("shell.verify.resend")}</button>}
           </div>
         )}
+        <SyncStatus />
         <Outlet />
       </main>
     </div>
