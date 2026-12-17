@@ -71,7 +71,10 @@ describe("automatic reports", () => {
     expect(m.report).toHaveBeenCalledTimes(5);
     stop();
     resetReporter();
+    const handled = () => {}; // without any listener the test runner counts it as its own failure
+    window.addEventListener("error", handled);
     raise(new RangeError("after stop"));
+    window.removeEventListener("error", handled);
     expect(m.report).toHaveBeenCalledTimes(5);
   });
   test("a lost connection is not a fault", () => {
