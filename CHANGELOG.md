@@ -28,3 +28,4 @@
 
 ## Unreleased (Stage 3: Files)
 - Task 1: Cloud Storage emulator and `storage.rules` (members only, create-once files, JPEG/PNG/WebP/PDF up to 10 MB, no listing); Firestore rules validate `photo` and `documents` (one document added or removed per write, paths must belong to the item); rules tests for both.
+- Task 2: shared file logic: limits, content detection from the first bytes, safe file names (no folders or hidden direction characters, real extension), storage paths, size fitting.

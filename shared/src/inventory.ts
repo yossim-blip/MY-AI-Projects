@@ -7,7 +7,7 @@ export type LocationKind = (typeof LOCATION_KINDS)[number];
 export type Condition = (typeof CONDITIONS)[number];
 export type Category = (typeof CATEGORIES)[number];
 
-/** Reference to a stored file (used from Stage 3). */
+/** Reference to a stored file: `path` is `households/{hid}/items/{itemId}/{fileId}` (see `itemFilePath`). */
 export interface FileRef { path: string; contentType: string; size: number; originalName: string }
 /** Document `households/{hid}/locations/{id}`. `T` is the platform timestamp type. */
 export interface LocationDoc<T> {
