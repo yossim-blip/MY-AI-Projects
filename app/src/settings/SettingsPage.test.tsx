@@ -37,6 +37,11 @@ describe("SettingsPage", () => {
     expect(m.api.saveLocale).toHaveBeenCalledWith("dana", "he");
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
   });
+  test("a saved language change shows a confirmation", async () => {
+    render(<SettingsPage />);
+    await userEvent.selectOptions(screen.getByLabelText("Language"), "he");
+    expect(await screen.findByRole("status")).toBeInTheDocument();
+  });
   test("consent switch starts off and saves when turned on", async () => {
     render(<SettingsPage />);
     const sw = screen.getByRole("switch");

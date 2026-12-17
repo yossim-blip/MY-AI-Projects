@@ -1,7 +1,11 @@
 {
   "app": {
     "name": "ShelvX",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "update": {
+      "available": "A new version is available.",
+      "reload": "Reload"
+    }
   },
   "auth": {
     "signIn": {
@@ -82,8 +86,7 @@
     "language": "Language",
     "household": {
       "name": "Household name",
-      "save": "Save",
-      "saved": "Saved."
+      "save": "Save"
     },
     "consent": {
       "title": "Offers",
@@ -92,6 +95,7 @@
     "error": {
       "save": "Could not save. Check your connection and try again.",
       "nameRequired": "Enter a name (up to 80 characters)."
-    }
+    },
+    "saved": "Saved."
   }
 }

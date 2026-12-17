@@ -1,7 +1,11 @@
 {
   "app": {
     "name": "ShelvX",
-    "loading": "טוען…"
+    "loading": "טוען…",
+    "update": {
+      "available": "קיימת גרסה חדשה.",
+      "reload": "טעינה מחדש"
+    }
   },
   "auth": {
     "signIn": {
@@ -82,8 +86,7 @@
     "language": "שפה",
     "household": {
       "name": "שם משק הבית",
-      "save": "שמירה",
-      "saved": "נשמר."
+      "save": "שמירה"
     },
     "consent": {
       "title": "הצעות",
@@ -92,6 +95,7 @@
     "error": {
       "save": "השמירה נכשלה. בדוק את החיבור ונסה שוב.",
       "nameRequired": "יש להזין שם (עד 80 תווים)."
-    }
+    },
+    "saved": "נשמר."
   }
 }

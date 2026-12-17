@@ -8,3 +8,4 @@
 - Task 5: sign-in, sign-up (double-submit guard), Google, password reset, not-invited and setup-retry screens, session gate.
 - Task 6: responsive app shell (bottom nav on phone, inline-start nav from 768px), routes, verification banner.
 - Task 7: settings page (language, marketing consent, household rename, sign-out).
+- Task 8: installable PWA (manifest, precache, update prompt), Playwright E2E (6 projects), `npm run dev`, `npm run invite`, `npm run check`.

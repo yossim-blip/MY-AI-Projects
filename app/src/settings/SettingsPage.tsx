@@ -23,15 +23,15 @@ export function SettingsPage() {
 
   async function onLanguage(value: string) {
     if (!isLocale(value) || !ready) return;
-    setError(null);
+    setError(null); setSaved(false);
     await setLocale(value);
-    try { await saveLocale(ready.uid, value); } catch { setError("settings.error.save"); }
+    try { await saveLocale(ready.uid, value); setSaved(true); } catch { setError("settings.error.save"); }
   }
 
   async function onConsent(next: boolean) {
     if (!ready) return;
-    setError(null); setConsent(next);
-    try { await saveMarketingOptIn(ready.uid, next); }
+    setError(null); setSaved(false); setConsent(next);
+    try { await saveMarketingOptIn(ready.uid, next); setSaved(true); }
     catch { setConsent(!next); setError("settings.error.save"); }
   }
 
@@ -61,12 +61,12 @@ export function SettingsPage() {
           <input id="st-home" value={name} readOnly={!isOwner} maxLength={200} dir="auto" onChange={(e) => setName(e.target.value)} />
         </div>
         {isOwner && <button type="submit" className="primary">{t("settings.household.save")}</button>}
-        {saved && <p role="status">{t("settings.household.saved")}</p>}
       </form>
       <div className="consent">
         <input id="st-consent" type="checkbox" role="switch" checked={consent} onChange={(e) => void onConsent(e.target.checked)} />
         <label htmlFor="st-consent">{t("settings.consent.text")}</label>
       </div>
+      {saved && <p role="status">{t("settings.saved")}</p>}
       {error && <p role="alert">{t(error)}</p>}
       <button type="button" onClick={() => void signOut()}>{t("auth.signOut")}</button>
     </section>
