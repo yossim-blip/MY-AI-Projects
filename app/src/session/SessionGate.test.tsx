@@ -67,6 +67,16 @@ test("unverified email shows the verify page; continue re-runs setup", async () 
   expect(await screen.findByText("app content")).toBeInTheDocument();
 });
 
+test("continuing while still unverified explains why nothing changed", async () => {
+  setup.runSetup.mockResolvedValue({ status: "verify_email" });
+  renderGate();
+  authState.cb!(user);
+  const button = await screen.findByRole("button", { name: "I verified, continue" });
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  await userEvent.click(button);
+  expect(await screen.findByRole("alert")).toHaveTextContent("not verified yet");
+});
+
 test("setup failure shows retry; retry that succeeds shows the children", async () => {
   setup.runSetup.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(readyOutcome);
   renderGate();

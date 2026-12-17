@@ -6,7 +6,7 @@ import { refreshAuth, runSetup, watchReady, type HouseholdDoc, type Profile } fr
 
 export type Session =
   | { status: "loading" } | { status: "signed_out" }
-  | { status: "not_invited"; email: string } | { status: "verify_email"; email: string } | { status: "setup_error" }
+  | { status: "not_invited"; email: string } | { status: "verify_email"; email: string; stillUnverified: boolean } | { status: "setup_error" }
   | { status: "ready"; uid: string; email: string; emailVerified: boolean; profile: Profile; household: HouseholdDoc };
 
 interface SessionApi { session: Session; retrySetup(): Promise<void>; signOut(): Promise<void> }
@@ -17,13 +17,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session>({ status: "loading" });
   const userRef = useRef<User | null>(null);
 
-  const setup = useCallback(async (user: User) => {
+  const setup = useCallback(async (user: User, isRetry = false) => {
     setSession({ status: "loading" });
     try {
       const out = await runSetup(user);
       if (userRef.current?.uid !== user.uid) return; // signed out or switched meanwhile
       if (out.status !== "ready") {
-        setSession({ status: out.status, email: user.email ?? "" });
+        const email = user.email ?? "";
+        setSession(out.status === "verify_email"
+          ? { status: out.status, email, stillUnverified: isRetry }
+          : { status: out.status, email });
         return;
       }
       await setLocale(out.profile.locale);
@@ -59,7 +62,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const user = userRef.current;
       if (!user) return;
       try { await refreshAuth(user); } catch { /* offline: setup below reports the failure */ }
-      await setup(user);
+      await setup(user, true);
     },
     signOut: () => fbSignOut(auth),
   }), [session, setup]);

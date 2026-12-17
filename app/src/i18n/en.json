@@ -55,7 +55,8 @@
     "verify": {
       "title": "Verify your email",
       "body": "We sent a verification link to {{email}}. Open it, then come back and continue.",
-      "continue": "I verified, continue"
+      "continue": "I verified, continue",
+      "stillUnverified": "Your email is not verified yet. Open the link you received and try again."
     }
   },
   "nav": {
