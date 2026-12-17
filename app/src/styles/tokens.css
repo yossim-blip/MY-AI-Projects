@@ -1,0 +1,18 @@
+/* Design tokens. Logical properties only (no left/right) across the app. */
+:root {
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-text: #1b2430;
+  --color-muted: #5b6675;
+  --color-primary: #1f6feb;
+  --color-primary-contrast: #ffffff;
+  --color-border: #d8dde4;
+  --color-danger: #b42318;
+  --radius: 10px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --tap: 44px;
+  --font: system-ui, -apple-system, "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif;
+}
