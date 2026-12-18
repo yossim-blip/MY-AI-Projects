@@ -16,5 +16,5 @@
 .meta { color: var(--color-muted); }
 
 .viewer { max-inline-size: min(92vw, 720px); max-block-size: 90vh; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); }
-.viewer::backdrop { background: rgba(0, 0, 0, .5); }
+.viewer::backdrop { background: var(--color-scrim); }
 .viewer img { display: block; max-inline-size: 100%; max-block-size: 60vh; margin-inline: auto; object-fit: contain; }

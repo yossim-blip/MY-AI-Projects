@@ -36,6 +36,13 @@ beforeEach(async () => {
 });
 
 describe("ItemsPage", () => {
+  test("each row shows the icon of its category", () => {
+    fake.items = [item("1", { name: "Drill", category: "tools", locationId: "g" }), item("2", { name: "TV", category: "electronics", locationId: "g" })];
+    renderAt("/items");
+    const rows = within(list()!).getAllByRole("listitem");
+    expect(rows.map((r) => r.querySelector("[data-icon]")?.getAttribute("data-icon"))).toEqual(expect.arrayContaining(["tools", "electronics"]));
+  });
+
   test('typing "bosch מקדחה" shows only the matching item', async () => {
     fake.items = [item("1", { name: "מַקְדֵּחָה", brand: "Bosch", locationId: "g" }), item("2", { name: "Hammer", locationId: "g" })];
     renderAt("/items");

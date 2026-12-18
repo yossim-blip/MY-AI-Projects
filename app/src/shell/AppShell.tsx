@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Boxes, MapPin, Settings, ShieldCheck } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 import { sendEmailVerification } from "firebase/auth";
 import { useTranslation } from "react-i18next";
@@ -9,7 +10,7 @@ import { ScrollToTop } from "./ScrollToTop";
 import { SyncStatus } from "./SyncStatus";
 import styles from "./AppShell.module.css";
 
-const NAV = ["items", "locations", "warranty", "settings"] as const;
+const NAV = [["items", Boxes], ["locations", MapPin], ["warranty", ShieldCheck], ["settings", Settings]] as const;
 
 /** Signed-in layout: header with the household (a menu when there are several), one nav (bottom on phone, inline-start on wider screens). */
 export function AppShell() {
@@ -28,13 +29,14 @@ export function AppShell() {
     <div className={styles.shell}>
       <ScrollToTop />
       <header className={styles.header}>
-        <strong>{t("app.name")}</strong>
+        <strong className={styles.brand}>{t("app.name")}</strong>
         <HouseholdSwitcher />
       </header>
       <nav className={styles.nav} aria-label={t("nav.label")}>
-        {NAV.map((k) => (
+        {NAV.map(([k, Icon]) => (
           <NavLink key={k} to={`/${k}`} className={({ isActive }) => (isActive ? `${styles.link} ${styles.active}` : styles.link)}>
-            {t(`nav.${k}`)}
+            <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
+            <span>{t(`nav.${k}`)}</span>
           </NavLink>
         ))}
       </nav>

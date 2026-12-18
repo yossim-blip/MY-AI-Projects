@@ -5,6 +5,7 @@ import { daysLeft, warrantyLists } from "@shelvx/shared";
 import { useHouseholds } from "../households/HouseholdsProvider";
 import { switchHousehold } from "../households/householdsApi";
 import { useInventory, useWriteContext } from "../inventory/InventoryProvider";
+import { CategoryIcon } from "../items/CategoryIcon";
 import { formatDate } from "../items/format";
 
 const PAGE = 100;
@@ -30,12 +31,15 @@ export function WarrantyPage() {
     const date = formatDate(i.warrantyExpiresOn!);
     return (
       <li key={i.id}>
-        <Link to={`/items/${i.id}`} className="panel" style={{ display: "block", color: "inherit", textDecoration: "none" }}>
-          <strong dir="auto">{i.name}</strong>
-          <div className="muted"><bdi>{tree.has(i.locationId) ? tree.pathOf(i.locationId).join(" › ") : t("locations.unplaced")}</bdi></div>
-          <div className="row">
-            <span>{ended ? date : t("warranty.until", { date })}</span>
-            <span className={`badge ${ended ? "bad" : "warn"}`}>{ended ? count("ago", -days) : days === 0 ? t("warranty.left.today") : count("left", days)}</span>
+        <Link to={`/items/${i.id}`} className="panel item-row">
+          <CategoryIcon category={i.category} />
+          <div className="item-row-body">
+            <strong dir="auto">{i.name}</strong>
+            <div className="muted"><bdi>{tree.has(i.locationId) ? tree.pathOf(i.locationId).join(" › ") : t("locations.unplaced")}</bdi></div>
+            <div className="row">
+              <span>{ended ? date : t("warranty.until", { date })}</span>
+              <span className={`badge ${ended ? "bad" : "warn"}`}>{ended ? count("ago", -days) : days === 0 ? t("warranty.left.today") : count("left", days)}</span>
+            </div>
           </div>
         </Link>
       </li>

@@ -175,6 +175,15 @@ tests/rules security rules tests      e2e/  Playwright tests and seeding
 firestore.rules, storage.rules, firebase.json        scripts/  dev, java, invite, demo-data, alerts, admin and icon helpers
 ```
 
+## Look and colors
+
+- Dark "tech" theme only (`color-scheme: dark`). Every color is a token in `app/src/styles/tokens.css`; no other file
+  holds a color value. `tokens.test.ts` checks each text and background pair for WCAG AA (4.5:1), so a new color
+  pair needs a line there.
+- Icons come from `lucide-react` (imported one by one). Category icons: `app/src/items/CategoryIcon.tsx`; they are
+  decorative (`aria-hidden`), and the words stay the label.
+- App icons: change the colors in `scripts/make-icons.mjs` and run `node scripts/make-icons.mjs`.
+
 ## Add a language
 
 1. Copy `app/src/i18n/en.json` to `app/src/i18n/<code>.json` and translate every value

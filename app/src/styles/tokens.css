@@ -1,18 +1,35 @@
-/* Design tokens. Logical properties only (no left/right) across the app. */
+/*
+ * Design tokens: the "dark tech" look (docs/superpowers/plans/2026-12-18-design-dark-tech.md).
+ * Every color the app draws lives here; tokens.test.ts checks each text/background pair for WCAG AA.
+ * Logical properties only (no left/right) across the app.
+ */
 :root {
-  --color-bg: #f6f7f9;
-  --color-surface: #ffffff;
-  --color-text: #1b2430;
-  --color-muted: #5b6675;
-  --color-primary: #1f6feb;
-  --color-primary-contrast: #ffffff;
-  --color-border: #d8dde4;
-  --color-danger: #b42318;
-  --radius: 10px;
+  color-scheme: dark;
+  accent-color: var(--color-primary);
+  --color-bg: #0b1220;
+  --color-surface: #111a2e;
+  --color-surface-raised: #16223b;
+  --color-text: #e2e8f0;
+  --color-muted: #94a3b8;
+  --color-primary: #22d3ee;
+  --color-primary-contrast: #04252e;
+  --color-primary-soft: #083344;
+  --color-border: #1e3a5f;
+  --color-danger: #f87171;
+  --color-badge-bg: #083344;
+  --color-badge-text: #67e8f9;
+  --color-warn-bg: #3b2a06;
+  --color-warn-text: #fcd34d;
+  --color-warn-border: #a16207;
+  --color-bad-bg: #450a0a;
+  --color-bad-text: #fca5a5;
+  --color-scrim: rgb(2 6 23 / 75%);
+  --radius: 8px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 16px;
   --space-4: 24px;
   --tap: 44px;
   --font: system-ui, -apple-system, "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 }

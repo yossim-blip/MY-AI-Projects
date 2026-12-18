@@ -42,6 +42,13 @@ beforeEach(async () => {
 });
 
 describe("AppShell", () => {
+  test("each nav link has a decorative icon and keeps its text as the name", () => {
+    renderAt("/items");
+    const links = within(screen.getByRole("navigation")).getAllByRole("link");
+    for (const link of links) expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(links.map((l) => l.textContent)).toEqual(["Items", "Locations", "Warranty", "Settings"]);
+  });
+
   test("renders one nav with four links and marks /items as current", () => {
     renderAt("/items");
     expect(screen.getAllByRole("navigation")).toHaveLength(1);

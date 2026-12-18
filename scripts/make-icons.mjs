@@ -3,13 +3,13 @@
 import { chromium } from "@playwright/test";
 
 const glyph = (scale) => `
-  <g transform="translate(256 256) scale(${scale}) translate(-256 -256)" fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round">
+  <g transform="translate(256 256) scale(${scale}) translate(-256 -256)" fill="none" stroke="#22d3ee" stroke-width="28" stroke-linecap="round">
     <path d="M120 130v252M392 130v252M120 200h272M120 312h272"/>
-    <rect x="160" y="140" width="56" height="60" fill="#fff" stroke="none" rx="6"/>
-    <rect x="248" y="252" width="84" height="60" fill="#fff" stroke="none" rx="6"/>
+    <rect x="160" y="140" width="56" height="60" fill="#22d3ee" stroke="none" rx="6"/>
+    <rect x="248" y="252" width="84" height="60" fill="#22d3ee" stroke="none" rx="6"/>
   </g>`;
 const svg = (scale, radius) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="${radius}" fill="#1f6feb"/>${glyph(scale)}</svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="${radius}" fill="#0b1220"/>${glyph(scale)}</svg>`;
 
 const jobs = [
   ["icon-192.png", 192, svg(1, 96)],

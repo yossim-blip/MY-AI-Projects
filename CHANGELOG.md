@@ -63,3 +63,4 @@
 
 ## Unreleased (Stage 7: Cloud)
 - Phone-size review fixes: a newly opened page starts at the top (`ScrollToTop`; back and forward keep their place), collapsible sections ("Filters", "More details") show a direction-aware arrow, and the item details and the location list keep their spacing below the action buttons. E2E in `layout.spec.ts`.
+- Dark "tech" look (owner's choice, plan `2026-12-18-design-dark-tech.md`): night background, cyan accent, all colors as tokens with a WCAG AA contrast test, category icons on item and warranty rows and the item page, icons in the navigation, dark PWA theme color and regenerated app icons. Adds `lucide-react`.

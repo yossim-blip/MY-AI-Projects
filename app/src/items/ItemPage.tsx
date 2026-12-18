@@ -1,3 +1,4 @@
+import { CategoryIcon } from "./CategoryIcon";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { warrantyStatus } from "@shelvx/shared";
@@ -63,7 +64,7 @@ export function ItemPage() {
     <section className="stack">
       <p><Link to="/items">{t("items.back")}</Link></p>
       {state?.saved && <p role="status">{t("items.savedNotice")}</p>}
-      <h1 dir="auto">{item.name}</h1>
+      <div className="title-row"><CategoryIcon category={item.category} size={22} /><h1 dir="auto">{item.name}</h1></div>
       {item.pending && <p><span className="badge warn">{t("items.pending")}</span></p>}
       <ItemPhoto item={item} />
       <div className="row">

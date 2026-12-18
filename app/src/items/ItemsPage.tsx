@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CATEGORIES, filterItems, warrantyStatus, type Category, type ItemFilter, type WarrantyStatus } from "@shelvx/shared";
 import { restoreItem } from "../inventory/inventoryApi";
 import { useInventory, useWriteContext } from "../inventory/InventoryProvider";
+import { CategoryIcon } from "./CategoryIcon";
 import { ItemFilters } from "./ItemFilters";
 
 const PAGE = 100;
@@ -85,13 +86,16 @@ export function ItemsPage() {
                 const status = warrantyStatus(i.warrantyExpiresOn, today);
                 return (
                   <li key={i.id}>
-                    <Link to={`/items/${i.id}`} className="panel" style={{ display: "block", color: "inherit", textDecoration: "none" }}>
-                      <strong dir="auto">{i.name}</strong>
-                      <div className="muted"><bdi>{tree.has(i.locationId) ? tree.pathOf(i.locationId).join(" › ") : t("locations.unplaced")}</bdi></div>
-                      <div className="row">
-                        {i.quantity > 1 && <span className="badge">{t("items.qty", { n: i.quantity })}</span>}
-                        {status !== "none" && <span className={`badge${status === "expired" ? " bad" : status === "expiring_soon" ? " warn" : ""}`}>{t(`items.warranty.${status}`)}</span>}
-                        {i.pending && <span className="badge warn">{t("items.pending")}</span>}
+                    <Link to={`/items/${i.id}`} className="panel item-row">
+                      <CategoryIcon category={i.category} />
+                      <div className="item-row-body">
+                        <strong dir="auto">{i.name}</strong>
+                        <div className="muted"><bdi>{tree.has(i.locationId) ? tree.pathOf(i.locationId).join(" › ") : t("locations.unplaced")}</bdi></div>
+                        <div className="row">
+                          {i.quantity > 1 && <span className="badge">{t("items.qty", { n: i.quantity })}</span>}
+                          {status !== "none" && <span className={`badge${status === "expired" ? " bad" : status === "expiring_soon" ? " warn" : ""}`}>{t(`items.warranty.${status}`)}</span>}
+                          {i.pending && <span className="badge warn">{t("items.pending")}</span>}
+                        </div>
                       </div>
                     </Link>
                   </li>

@@ -8,6 +8,8 @@ test("web manifest is served and describes an installable app", async ({ page, r
   expect(res.ok()).toBe(true);
   const manifest = await res.json();
   expect(manifest).toMatchObject({ name: "ShelvX", display: "standalone", start_url: "/" });
+  expect(manifest, "dark theme colors").toMatchObject({ theme_color: "#0b1220", background_color: "#0b1220" });
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#0b1220");
   const sizes = manifest.icons.map((i: { sizes: string; purpose?: string }) => `${i.sizes}:${i.purpose ?? "any"}`);
   expect(sizes).toEqual(expect.arrayContaining(["192x192:any", "512x512:any", "512x512:maskable"]));
 });
