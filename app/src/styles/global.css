@@ -46,6 +46,12 @@ textarea {
 }
 [aria-invalid="true"] { border-color: var(--color-danger); }
 details > summary { cursor: pointer; min-block-size: var(--tap); display: flex; align-items: center; font-weight: 600; }
+/* `display: flex` hides the browser's own marker, so draw the arrow ourselves (pointing to the reading direction). */
+details > summary { list-style: none; gap: var(--space-2); }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "▸"; color: var(--color-muted); }
+details > summary:dir(rtl)::before { content: "◂"; }
+details[open] > summary::before { content: "▾"; }
 .badge { display: inline-block; padding: 0 var(--space-2); border-radius: 999px; background: #e8eefc; font-size: .8rem; }
 .badge.warn { background: #fff4d6; }
 .badge.bad { background: #fde7e4; }

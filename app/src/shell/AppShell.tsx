@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { auth } from "../firebase";
 import { HouseholdSwitcher } from "../households/HouseholdSwitcher";
 import { useSession } from "../session/SessionProvider";
+import { ScrollToTop } from "./ScrollToTop";
 import { SyncStatus } from "./SyncStatus";
 import styles from "./AppShell.module.css";
 
@@ -25,6 +26,7 @@ export function AppShell() {
 
   return (
     <div className={styles.shell}>
+      <ScrollToTop />
       <header className={styles.header}>
         <strong>{t("app.name")}</strong>
         <HouseholdSwitcher />

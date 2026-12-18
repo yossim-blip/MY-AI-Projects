@@ -72,7 +72,7 @@ export function ItemPage() {
           {t("items.trash")}
         </button>
       </div>
-      <dl style={{ margin: 0, display: "grid", gap: "var(--space-2)" }}>
+      <dl style={{ marginBlockEnd: 0, display: "grid", gap: "var(--space-2)" }}>
         {rows.map(([k, v]) => (
           <div key={k}><dt className="muted">{t(`items.detail.${k}`)}</dt><dd style={{ margin: 0 }}>{v}</dd></div>
         ))}
