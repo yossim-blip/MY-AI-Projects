@@ -59,3 +59,4 @@
 - Task 5: administration screens for users, beta list, deletion requests, problems and system, loaded only by administrators.
 - Task 6: `npm run admin`, E2E for administration in six projects and for savings mode alone after them. Fix: a files test read the server before the local write reached it.
 - Stage 6 review fixes: a deletion that fails while records are deleted no longer loses track of the rest; nobody joins or returns to a household that is being deleted; a suspended or deleted person cannot set up an account with a token that still works; removing someone whose access is closed lasts; cancelling twice gives the same answer; a suspended owner cannot get around handing over; a waiting household request ends with its household or its former owner.
+- From trying it out: the item page says "The item was saved." after saving and links back to the list.

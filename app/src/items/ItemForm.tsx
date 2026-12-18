@@ -85,11 +85,11 @@ function ItemFormBody({ existing }: { existing: ItemRow | undefined }) {
         if (JSON.stringify(input[k]) !== JSON.stringify(existing[k])) (changes as Record<string, unknown>)[k] = input[k];
       }
       if (Object.keys(changes).length) updateItem(ctx, existing.id, changes);
-      nav(`/items/${existing.id}`, { replace: true });
+      nav(`/items/${existing.id}`, { replace: true, state: { saved: true } });
     } else {
       const newId = createItem(ctx, input);
       try { localStorage.setItem(lastKey, input.locationId); } catch { /* storage blocked */ }
-      nav(`/items/${newId}`, { replace: true, state: { created: true } });
+      nav(`/items/${newId}`, { replace: true, state: { created: true, saved: true } });
     }
   }
 

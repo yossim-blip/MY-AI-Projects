@@ -13,9 +13,9 @@ import { ItemPage } from "./ItemPage";
 import { ItemsPage } from "./ItemsPage";
 import { TrashPage } from "./TrashPage";
 
-function renderAt(path: string) {
+function renderAt(path: string, state?: unknown) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter initialEntries={[state ? { pathname: path, state } : path]}>
       <Routes>
         <Route path="/items" element={<ItemsPage />} />
         <Route path="/items/:id" element={<ItemPage />} />
@@ -138,6 +138,18 @@ describe("trash", () => {
 });
 
 describe("ItemPage", () => {
+  test("after saving it says so and offers the way back to the list", () => {
+    fake.items = [item("1", { name: "Drill" })];
+    renderAt("/items/1", { saved: true });
+    expect(screen.getByRole("status")).toHaveTextContent("The item was saved.");
+    expect(screen.getByRole("link", { name: "Back to items" })).toHaveAttribute("href", "/items");
+  });
+  test("opened from the list it has the way back, without a saved notice", () => {
+    fake.items = [item("1", { name: "Drill" })];
+    renderAt("/items/1");
+    expect(screen.queryByText("The item was saved.")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to items" })).toBeInTheDocument();
+  });
   test("shows the details, path and warranty status", () => {
     fake.items = [item("1", { name: "Drill", locationId: "g", brand: "Bosch", tags: ["power"], warrantyExpiresOn: "2026-12-20", purchaseDate: "2025-12-20" })];
     renderAt("/items/1");

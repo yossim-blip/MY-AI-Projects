@@ -260,7 +260,8 @@
       "empty": "The trash is empty.",
       "daysLeft": "Days left: {{n}}",
       "info": "Items in the trash are deleted for good after 30 days."
-    }
+    },
+    "savedNotice": "The item was saved."
   },
   "files": {
     "photo": {

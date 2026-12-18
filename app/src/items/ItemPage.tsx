@@ -7,12 +7,13 @@ import { ItemDocuments } from "../files/ItemDocuments";
 import { ItemPhoto } from "../files/ItemPhoto";
 import { formatDate } from "./format";
 
-/** Item details (`/items/:id`) with edit and move-to-trash. Shows why when the item is missing or trashed. */
+/** Item details (`/items/:id`) with edit and move-to-trash, a way back to the list, and a notice after saving. Shows why when the item is missing or trashed. */
 export function ItemPage() {
   const { t } = useTranslation();
   const { id = "" } = useParams();
   const nav = useNavigate();
-  const justCreated = (useLocation().state as { created?: boolean } | null)?.created === true;
+  const state = useLocation().state as { created?: boolean; saved?: boolean } | null;
+  const justCreated = state?.created === true;
   const ctx = useWriteContext();
   const { items, trash, tree, today, loaded } = useInventory();
   const item = items.find((i) => i.id === id);
@@ -60,6 +61,8 @@ export function ItemPage() {
   ];
   return (
     <section className="stack">
+      <p><Link to="/items">{t("items.back")}</Link></p>
+      {state?.saved && <p role="status">{t("items.savedNotice")}</p>}
       <h1 dir="auto">{item.name}</h1>
       {item.pending && <p><span className="badge warn">{t("items.pending")}</span></p>}
       <ItemPhoto item={item} />
