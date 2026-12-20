@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Journal</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #080808;
+  --surface:   #0e0e0e;
+  --surface2:  #141414;
+  --surface3:  #1a1a1a;
+  --border:    #202020;
+  --border2:   #2c2c2c;
+  --text:      #d0d0d0;
+  --text-dim:  #5a5a5a;
+  --text-mute: #333333;
+  --green:     #2CC84A;
+  --green-dim: rgba(44,200,74,0.1);
+  --red:       #e05555;
+  --red-dim:   rgba(224,85,85,0.1);
+  --amber:     #f5a623;
+  --amber-dim: rgba(245,166,35,0.1);
+}
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'IBM Plex Mono', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ── LAYOUT ── */
+.app { display: flex; height: 100vh; }
+
+/* ── SCROLLBARS ── */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); }
+
+/* ─────────────────────────────────────────
+   LEFT  —  CHAT PANEL
+───────────────────────────────────────── */
+.chat-panel {
+  width: 44%;
+  min-width: 360px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.panel-title {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.api-key-input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 11px;
+  padding: 5px 9px;
+  width: 210px;
+  outline: none;
+}
+.api-key-input:focus { border-color: var(--border2); color: var(--text); }
+.api-key-input::placeholder { color: var(--text-mute); }
+
+.msgs-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.msg { display: flex; flex-direction: column; gap: 5px; }
+
+.msg-who {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.msg-who-user   { color: var(--amber); }
+.msg-who-ai     { color: var(--green); }
+.msg-who-system { color: var(--text-mute); }
+.msg-who-error  { color: var(--red); }
+
+.msg-body {
+  border: 1px solid var(--border);
+  padding: 11px 13px;
+  font-size: 12px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.msg-user   .msg-body { border-left: 2px solid var(--amber); background: var(--surface2); }
+.msg-ai     .msg-body { border-left: 2px solid var(--green); background: var(--surface2); }
+.msg-system .msg-body { border-left: 2px solid var(--text-mute); color: var(--text-dim); font-style: italic; }
+.msg-error  .msg-body { border-left: 2px solid var(--red); background: var(--red-dim); color: var(--red); }
+
+.thinking { color: var(--text-mute); animation: blink 1.2s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:0.25} 50%{opacity:0.9} }
+
+.input-area {
+  padding: 13px 18px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.input-row { display: flex; gap: 8px; align-items: flex-end; }
+
+.chat-textarea {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 9px 11px;
+  resize: none;
+  outline: none;
+  min-height: 42px;
+  max-height: 130px;
+  line-height: 1.5;
+}
+.chat-textarea:focus { border-color: var(--border2); }
+.chat-textarea::placeholder { color: var(--text-mute); font-size: 11px; }
+
+.send-btn {
+  height: 42px;
+  padding: 0 16px;
+  background: var(--green);
+  border: none;
+  color: #000;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.send-btn:hover { background: #38e05c; }
+.send-btn:disabled { background: var(--border2); color: var(--text-mute); cursor: not-allowed; }
+
+/* ─────────────────────────────────────────
+   RIGHT  —  TRADES PANEL
+───────────────────────────────────────── */
+.trades-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.trades-header {
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.header-left { display: flex; align-items: center; gap: 10px; }
+
+.trade-count {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-mute);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 3px 9px;
+}
+
+.btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+.btn:hover { border-color: var(--border2); color: var(--text); }
+.btn-review { border-color: rgba(245,166,35,0.4); color: var(--amber); }
+.btn-review:hover { background: var(--amber-dim); border-color: var(--amber); }
+.btn-clear { border-color: rgba(224,85,85,0.3); color: var(--red); }
+.btn-clear:hover { background: var(--red-dim); border-color: var(--red); }
+
+.cards-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.empty-state {
+  color: var(--text-mute);
+  font-size: 12px;
+  text-align: center;
+  padding: 70px 20px;
+  line-height: 2.4;
+  letter-spacing: 0.03em;
+}
+
+/* ─────────────────────────────────────────
+   TRADE CARD
+───────────────────────────────────────── */
+.trade-card {
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  overflow: hidden;
+}
+.trade-card.new { animation: slideIn 0.22s ease-out; }
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Card — Header */
+.c-head {
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  gap: 8px;
+}
+.c-head-left  { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.c-head-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+.c-ticker {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 0.04em;
+}
+
+.badge {
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border: 1px solid;
+}
+.b-long      { color: var(--green); border-color: rgba(44,200,74,0.45); background: var(--green-dim); }
+.b-short     { color: var(--red);   border-color: rgba(224,85,85,0.45); background: var(--red-dim); }
+.b-win       { color: var(--green); border-color: rgba(44,200,74,0.45); background: var(--green-dim); }
+.b-loss      { color: var(--red);   border-color: rgba(224,85,85,0.45); background: var(--red-dim); }
+.b-breakeven { color: var(--text-dim); border-color: var(--border2); }
+.b-open      { color: var(--amber); border-color: rgba(245,166,35,0.45); background: var(--amber-dim); }
+
+.c-setup {
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  background: var(--surface3);
+}
+
+.c-date {
+  font-size: 10px;
+  color: var(--text-mute);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* Card — Prices */
+.c-prices {
+  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.c-field { display: flex; align-items: baseline; gap: 6px; }
+
+.c-lbl {
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  min-width: 44px;
+}
+
+.c-val       { font-size: 12px; color: var(--text); }
+.c-val-green { color: var(--green); font-weight: 500; }
+.c-val-red   { color: var(--red);   font-weight: 500; }
+.c-val-amber { color: var(--amber); font-weight: 600; }
+
+/* Card — Metrics row (exec + emotion) */
+.c-metrics {
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+
+.c-exec { display: flex; align-items: center; gap: 3px; }
+.c-exec-lbl {
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  margin-right: 5px;
+}
+.dot-on  { color: var(--amber);   font-size: 10px; }
+.dot-off { color: var(--border2); font-size: 10px; }
+
+.c-emotion {
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border: 1px solid;
+}
+.em-calm, .em-disciplined { color: var(--green); border-color: rgba(44,200,74,0.4); background: var(--green-dim); }
+.em-anxious               { color: var(--amber); border-color: rgba(245,166,35,0.4); background: var(--amber-dim); }
+.em-fomo, .em-revenge     { color: var(--red);   border-color: rgba(224,85,85,0.4); background: var(--red-dim); }
+
+/* Card — R bar */
+.c-rbar { padding: 9px 14px; border-bottom: 1px solid var(--border); }
+
+.c-rbar-hd {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+}
+
+.c-rbar-track { height: 3px; background: var(--surface3); }
+.c-rbar-fill  { height: 100%; transition: width 0.45s ease; }
+
+/* Card — Notes */
+.c-notes { padding: 10px 14px; }
+
+.c-note {
+  display: flex;
+  gap: 7px;
+  font-size: 11px;
+  line-height: 1.55;
+  margin-bottom: 4px;
+  color: var(--text-dim);
+}
+.c-note:last-child { margin-bottom: 0; }
+.c-note-icon { flex-shrink: 0; }
+.c-note-pos .c-note-icon { color: var(--green); }
+.c-note-chg .c-note-icon { color: var(--amber); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── LEFT: CHAT ── -->
+  <div class="chat-panel">
+    <div class="panel-header">
+      <span class="panel-title">AI Journal</span>
+      <input
+        type="password"
+        class="api-key-input"
+        id="apiKey"
+        placeholder="sk-ant-... API key"
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="msgs-area" id="msgs">
+      <div class="msg msg-system">
+        <div class="msg-who msg-who-system">System</div>
+        <div class="msg-body">Tell me about your last trade.</div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-row">
+        <textarea
+          class="chat-textarea"
+          id="chatInput"
+          rows="2"
+          placeholder="e.g. Bought NVDA on 12/3, breakout at $138.50, stop $134, target $148, 2% size, execution 4/5, calm. Won at $146.20."
+        ></textarea>
+        <button class="send-btn" id="sendBtn" onclick="send()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RIGHT: TRADES ── -->
+  <div class="trades-panel">
+    <div class="trades-header">
+      <div class="header-left">
+        <span class="panel-title">Trade Log</span>
+        <span class="trade-count" id="tradeCount">0 trades</span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-review" onclick="doReview()">Request Review</button>
+        <button class="btn btn-clear"  onclick="doClear()">Clear All</button>
+      </div>
+    </div>
+    <div class="cards-area" id="cards">
+      <div class="empty-state">No trades logged yet.<br>Describe a trade in the chat.</div>
+    </div>
+  </div>
+
+</div>
+<script>
+'use strict';
+
+/* ── CONSTANTS ── */
+const MODEL = 'claude-sonnet-4-20250514';
+
+const SYS = `You are a trading journal AI. When a user describes a trade, respond in TWO parts:
+PART 1: One sentence. Flag rule violations: no impulse trades, stop always predefined, never average down.
+PART 2: Extract to JSON:
+{"date":null,"ticker":"","setup_type":"breakout|pullback_ema|range|vcp|other","direction":"Long|Short","entry_price":null,"stop_price":null,"target_price":null,"r_multiple_entry":null,"position_size":null,"execution_quality":null,"emotional_state":"calm|anxious|FOMO|revenge|disciplined","result":"Win|Loss|Breakeven|Open","actual_r":null,"did_right":"","would_change":""}
+Use null for missing fields. On REVIEW: win rate, avg R won/lost, common setup, execution mistakes, emotion/result correlation, one fix.
+Start with: Tell me about your last trade.`;
+
+/* ── STATE ── */
+let trades  = [];
+let history = []; // [{role, content, display}]
+let busy    = false;
+
+/* ── INIT ── */
+(function init() {
+  try { trades  = JSON.parse(localStorage.getItem('tj_trades')  || '[]'); } catch(e){}
+  try { history = JSON.parse(localStorage.getItem('tj_history') || '[]'); } catch(e){}
+
+  const savedKey = localStorage.getItem('tj_key');
+  if (savedKey) document.getElementById('apiKey').value = savedKey;
+
+  document.getElementById('apiKey').addEventListener('input', e => {
+    localStorage.setItem('tj_key', e.target.value.trim());
+  });
+
+  const ta = document.getElementById('chatInput');
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+  ta.addEventListener('input', function() {
+    this.style.height = 'auto';
+    this.style.height = Math.min(this.scrollHeight, 130) + 'px';
+  });
+
+  rebuildChat();
+  rebuildCards();
+})();
+
+/* ─────────────────────────────────────────
+   SEND / API
+───────────────────────────────────────── */
+async function send() {
+  if (busy) return;
+  const ta   = document.getElementById('chatInput');
+  const text = ta.value.trim();
+  if (!text) return;
+
+  const key = document.getElementById('apiKey').value.trim();
+  if (!key) { pushMsg('error', 'Error', 'Please enter your Anthropic API key.'); return; }
+
+  ta.value = '';
+  ta.style.height = 'auto';
+
+  pushMsg('user', 'You', text);
+  history.push({ role: 'user', content: text, display: text });
+
+  await callApi(key, 1024);
+}
+
+async function doReview() {
+  if (busy) return;
+  if (!trades.length) { pushMsg('system', 'System', 'No trades to review yet.'); return; }
+
+  const key = document.getElementById('apiKey').value.trim();
+  if (!key) { pushMsg('error', 'Error', 'Please enter your Anthropic API key.'); return; }
+
+  const full    = `REVIEW: Analyze all my trades and provide comprehensive feedback.\n\nTrades:\n${JSON.stringify(trades, null, 2)}`;
+  const display = 'REVIEW: Please analyze all my trades.';
+
+  pushMsg('user', 'You', display);
+  history.push({ role: 'user', content: full, display });
+
+  await callApi(key, 2048);
+}
+
+async function callApi(key, maxTokens) {
+  busy = true;
+  document.getElementById('sendBtn').disabled = true;
+
+  const thinkId = 'tk_' + Date.now();
+  pushMsg('ai', 'AI', '...', thinkId, true);
+
+  try {
+    const messages = history.map(h => ({ role: h.role, content: h.content }));
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system: SYS, messages })
+    });
+
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({}));
+      throw new Error(e.error?.message || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const raw  = data.content[0].text;
+
+    document.getElementById(thinkId)?.remove();
+
+    const { display, trade } = parseAI(raw);
+
+    pushMsg('ai', 'AI', display);
+    history.push({ role: 'assistant', content: raw, display });
+    localStorage.setItem('tj_history', JSON.stringify(history));
+
+    if (trade && trade.ticker) {
+      const t = { ...trade, _id: Date.now() };
+      trades.unshift(t);
+      localStorage.setItem('tj_trades', JSON.stringify(trades));
+      prependCard(t);
+      syncCount();
+    }
+
+  } catch(err) {
+    document.getElementById(thinkId)?.remove();
+    pushMsg('error', 'Error', err.message);
+  } finally {
+    busy = false;
+    document.getElementById('sendBtn').disabled = false;
+  }
+}
+
+/* ─────────────────────────────────────────
+   PARSE AI RESPONSE
+───────────────────────────────────────── */
+function parseAI(text) {
+  let display = text;
+  let trade   = null;
+
+  const m1 = text.match(/PART\s*1\s*[:\-]?\s*/i);
+  const m2 = text.match(/PART\s*2\s*[:\-]?\s*/i);
+
+  if (m1 && m2) {
+    const i1   = text.indexOf(m1[0]) + m1[0].length;
+    const i2   = text.indexOf(m2[0]);
+    const i2e  = i2 + m2[0].length;
+    display    = text.slice(i1, i2).trim();
+    trade      = extractJson(text.slice(i2e));
+  } else {
+    trade = extractJson(text);
+    if (trade) {
+      display = text
+        .replace(/```(?:json)?[\s\S]*?```/gi, '')
+        .replace(/\{[\s\S]*\}/, '')
+        .trim();
+    }
+  }
+
+  return { display: display || text, trade };
+}
+
+function extractJson(str) {
+  const cb = str.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (cb) { try { return JSON.parse(cb[1].trim()); } catch(e){} }
+  const br = str.match(/\{[\s\S]*\}/);
+  if (br) { try { return JSON.parse(br[0]); } catch(e){} }
+  return null;
+}
+
+/* ─────────────────────────────────────────
+   CHAT UI
+───────────────────────────────────────── */
+function pushMsg(type, who, text, id, isThinking = false) {
+  const area = document.getElementById('msgs');
+  const div  = document.createElement('div');
+  div.className = `msg msg-${type}`;
+  if (id) div.id = id;
+
+  div.innerHTML = `
+    <div class="msg-who msg-who-${type}">${esc(who)}</div>
+    <div class="msg-body${isThinking ? ' thinking' : ''}">${esc(text)}</div>
+  `;
+
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function rebuildChat() {
+  const area = document.getElementById('msgs');
+  area.innerHTML = `
+    <div class="msg msg-system">
+      <div class="msg-who msg-who-system">System</div>
+      <div class="msg-body">Tell me about your last trade.</div>
+    </div>
+  `;
+  history.forEach(h => {
+    const type = h.role === 'user' ? 'user' : 'ai';
+    const who  = h.role === 'user' ? 'You'  : 'AI';
+    pushMsg(type, who, h.display || h.content);
+  });
+}
+
+/* ─────────────────────────────────────────
+   CARDS UI
+───────────────────────────────────────── */
+function rebuildCards() {
+  const area = document.getElementById('cards');
+  syncCount();
+
+  if (!trades.length) {
+    area.innerHTML = '<div class="empty-state">No trades logged yet.<br>Describe a trade in the chat.</div>';
+    return;
+  }
+
+  area.innerHTML = '';
+  trades.forEach(t => area.appendChild(buildCard(t, false)));
+}
+
+function prependCard(trade) {
+  const area  = document.getElementById('cards');
+  const empty = area.querySelector('.empty-state');
+  if (empty) empty.remove();
+  area.insertBefore(buildCard(trade, true), area.firstChild);
+}
+
+function syncCount() {
+  const el = document.getElementById('tradeCount');
+  el.textContent = `${trades.length} trade${trades.length !== 1 ? 's' : ''}`;
+}
+
+function doClear() {
+  if (!confirm('Clear all trades and chat history?')) return;
+  trades  = [];
+  history = [];
+  localStorage.removeItem('tj_trades');
+  localStorage.removeItem('tj_history');
+  rebuildCards();
+  rebuildChat();
+}
+
+/* ─────────────────────────────────────────
+   BUILD TRADE CARD
+───────────────────────────────────────── */
+function buildCard(t, animate) {
+  const el = document.createElement('div');
+  el.className = 'trade-card' + (animate ? ' new' : '');
+
+  /* direction badge */
+  let dirBadge = '';
+  if (t.direction) {
+    const d = t.direction.toLowerCase();
+    dirBadge = `<span class="badge ${d === 'long' ? 'b-long' : 'b-short'}">${esc(t.direction)} ${d === 'long' ? '↑' : '↓'}</span>`;
+  }
+
+  /* result badge */
+  let resBadge = '';
+  if (t.result) {
+    const map = { win: 'b-win', loss: 'b-loss', breakeven: 'b-breakeven', open: 'b-open' };
+    const cls = map[t.result.toLowerCase()] || '';
+    resBadge = `<span class="badge ${cls}">${esc(t.result)}</span>`;
+  }
+
+  /* setup label */
+  let setupHtml = '';
+  if (t.setup_type) {
+    const labels = { breakout: 'Breakout', pullback_ema: 'Pullback EMA', range: 'Range', vcp: 'VCP', other: 'Other' };
+    setupHtml = `<span class="c-setup">${esc(labels[t.setup_type.toLowerCase()] || t.setup_type)}</span>`;
+  }
+
+  /* date */
+  const dateHtml = t.date ? `<span class="c-date">${esc(fmtDate(t.date))}</span>` : '';
+
+  /* price fields */
+  const fields = [];
+  if (t.entry_price   != null) fields.push({ l: 'Entry',   v: `$${t.entry_price}`,   c: '' });
+  if (t.stop_price    != null) fields.push({ l: 'Stop',    v: `$${t.stop_price}`,    c: 'c-val-red' });
+  if (t.target_price  != null) fields.push({ l: 'Target',  v: `$${t.target_price}`,  c: 'c-val-green' });
+  if (t.position_size != null) fields.push({ l: 'Size',    v: fmtSize(t.position_size), c: '' });
+  if (t.r_multiple_entry != null) fields.push({ l: 'R/Entry', v: `${t.r_multiple_entry}R`, c: 'c-val-amber' });
+
+  const pricesHtml = fields.length ? `
+    <div class="c-prices">
+      ${fields.map(f => `<div class="c-field"><span class="c-lbl">${f.l}</span><span class="c-val ${f.c}">${esc(String(f.v))}</span></div>`).join('')}
+    </div>` : '';
+
+  /* execution dots */
+  const execNum = parseExec(t.execution_quality);
+  let execHtml  = '';
+  if (execNum !== null) {
+    let dots = '';
+    for (let i = 1; i <= 5; i++) dots += `<span class="${i <= execNum ? 'dot-on' : 'dot-off'}">●</span>`;
+    execHtml = `<div class="c-exec"><span class="c-exec-lbl">Exec</span>${dots}</div>`;
+  }
+
+  /* emotion */
+  let emotionHtml = '';
+  if (t.emotional_state) {
+    const em = t.emotional_state.toLowerCase();
+    emotionHtml = `<span class="c-emotion em-${em}">${esc(t.emotional_state)}</span>`;
+  }
+
+  const metricsHtml = (execNum !== null || t.emotional_state) ? `
+    <div class="c-metrics">
+      ${execHtml || '<div></div>'}
+      ${emotionHtml}
+    </div>` : '';
+
+  /* R bar */
+  let rBarHtml = '';
+  if (t.actual_r != null) {
+    const r   = parseFloat(t.actual_r);
+    const pos = r >= 0;
+    const pct = Math.min(Math.abs(r) / 5 * 100, 100).toFixed(1);
+    const col = pos ? 'var(--green)' : 'var(--red)';
+    rBarHtml = `
+      <div class="c-rbar">
+        <div class="c-rbar-hd">
+          <span>Actual R</span>
+          <span style="color:${col};font-weight:600">${pos ? '+' : ''}${r}R</span>
+        </div>
+        <div class="c-rbar-track">
+          <div class="c-rbar-fill" style="width:${pct}%;background:${col}"></div>
+        </div>
+      </div>`;
+  }
+
+  /* notes */
+  let notesHtml = '';
+  if (t.did_right || t.would_change) {
+    const rows = [];
+    if (t.did_right)    rows.push(`<div class="c-note c-note-pos"><span class="c-note-icon">+</span><span>${esc(t.did_right)}</span></div>`);
+    if (t.would_change) rows.push(`<div class="c-note c-note-chg"><span class="c-note-icon">~</span><span>${esc(t.would_change)}</span></div>`);
+    notesHtml = `<div class="c-notes">${rows.join('')}</div>`;
+  }
+
+  el.innerHTML = `
+    <div class="c-head">
+      <div class="c-head-left">
+        <span class="c-ticker">${esc(t.ticker || '???')}</span>
+        ${dirBadge}${resBadge}
+      </div>
+      <div class="c-head-right">${setupHtml}${dateHtml}</div>
+    </div>
+    ${pricesHtml}
+    ${metricsHtml}
+    ${rBarHtml}
+    ${notesHtml}
+  `;
+
+  return el;
+}
+
+/* ─────────────────────────────────────────
+   HELPERS
+───────────────────────────────────────── */
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function fmtDate(d) {
+  try {
+    const dt = new Date(d);
+    if (isNaN(dt)) return d;
+    return dt.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: '2-digit' });
+  } catch(e) { return d; }
+}
+
+function fmtSize(s) {
+  if (s === null || s === undefined) return '';
+  const str = String(s);
+  return str.includes('%') ? str : str + '%';
+}
+
+function parseExec(v) {
+  if (v == null) return null;
+  const str   = String(v);
+  const slash = str.match(/^(\d+)\s*\/\s*\d+$/);
+  if (slash) return Math.min(parseInt(slash[1]), 5);
+  const n = parseFloat(str);
+  if (!isNaN(n)) return Math.min(Math.max(Math.round(n), 0), 5);
+  return null;
+}
+</script>
+</body>
+</html>
