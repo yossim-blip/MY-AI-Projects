@@ -1,0 +1,224 @@
+body {
+  background-color: #f8f9fa;
+  font-size: 0.92rem;
+}
+
+/* Tab nav */
+.nav-tabs .nav-link {
+  color: #495057;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 0.5rem 1rem;
+  font-weight: 500;
+}
+.nav-tabs .nav-link.active {
+  color: #198754;
+  border-bottom-color: #198754;
+  background: transparent;
+}
+.nav-tabs {
+  border-bottom: 1px solid #dee2e6;
+}
+
+/* Table */
+#stocks-table thead th {
+  font-weight: 600;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+#stocks-table th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+#stocks-table th.sortable:hover {
+  background-color: #495057;
+}
+.sort-icon {
+  opacity: 0.4;
+  font-size: 0.7rem;
+}
+th.sort-asc .sort-icon::before { content: "\F235"; }
+th.sort-desc .sort-icon::before { content: "\F229"; }
+
+/* Trend badges */
+.trend-up   { color: #198754; font-weight: 600; }
+.trend-down { color: #dc3545; font-weight: 600; }
+.trend-flat { color: #6c757d; }
+
+.change-up   { color: #198754; }
+.change-down { color: #dc3545; }
+
+/* Chart panel */
+.chart-card { border: 1px solid #dee2e6; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+.chart-card .card-header { background: #f8f9fa; padding: 0.55rem 1rem; }
+.chart-legend { display: flex; align-items: center; gap: 12px; font-size: 0.8rem; color: #555; }
+.legend-item  { display: flex; align-items: center; gap: 5px; }
+.legend-dot   { width: 22px; height: 3px; border-radius: 2px; display: inline-block; }
+.legend-dashed { background: repeating-linear-gradient(90deg,#fd7e14 0,#fd7e14 6px,transparent 6px,transparent 9px) !important; }
+
+/* Column resize */
+#stocks-table { table-layout: auto; }
+#stocks-table.col-resizing { cursor: col-resize; user-select: none; }
+
+.col-resize-handle {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 1;
+}
+.col-resize-handle::after {
+  content: '';
+  position: absolute;
+  right: 1px;
+  top: 20%;
+  height: 60%;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+  transition: background 0.15s;
+}
+.col-resize-handle:hover::after { background: rgba(255, 255, 255, 0.7); }
+
+/* Row highlight */
+#stocks-tbody tr.stock-row:hover td { background-color: #f0f0f0; }
+#stocks-tbody tr.row-selected td,
+#stocks-tbody tr.row-selected:hover td {
+  background-color: #cfe2ff !important;
+}
+
+/* Tom Nash DCA signal */
+.tom-nash-badge {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 3px 8px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.tom-nash-2x   { background: #d1f5e0; color: #0a6640; border: 1px solid #a3e8c0; }
+.tom-nash-dca  { background: #fff8d6; color: #7a5c00; border: 1px solid #ffe680; }
+.tom-nash-half { background: #fde8e8; color: #8b1a1a; border: 1px solid #f5b7b7; }
+
+/* SMA cell */
+.sma-above { color: #198754; font-size: 1.1rem; }
+.sma-below { color: #dc3545; font-size: 1.1rem; }
+
+/* Movement combined cell */
+.movement-icon-up   { color: #198754; }
+.movement-icon-down { color: #dc3545; }
+.movement-icon-flat { color: #6c757d; }
+.movement-pct       { font-size: 0.82rem; opacity: 0.75; }
+
+/* Manage list */
+.managed-stock-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 1rem;
+}
+.managed-stock-symbol {
+  font-weight: 700;
+  font-size: 0.95rem;
+  min-width: 80px;
+}
+.managed-stock-meta {
+  color: #6c757d;
+  font-size: 0.82rem;
+}
+
+/* Spinner overlay on refresh */
+.refreshing { opacity: 0.6; pointer-events: none; }
+
+/* Group separator — dashboard table */
+tr.group-separator-row td {
+  padding: 0 !important;
+  height: 6px;
+  background: linear-gradient(to right, transparent, #198754 20%, #198754 80%, transparent);
+  opacity: 0.35;
+}
+
+/* Group separator — manage list */
+.manage-separator-row { border: none !important; }
+.manage-separator-line {
+  height: 3px;
+  margin: 0 1rem;
+  background: linear-gradient(to right, transparent, #198754 15%, #198754 85%, transparent);
+  opacity: 0.4;
+}
+
+/* Drag-and-drop reordering */
+.drag-handle {
+  cursor: grab;
+  color: #adb5bd;
+  font-size: 1.1rem;
+  padding: 0 2px;
+  user-select: none;
+  flex-shrink: 0;
+}
+.drag-handle:hover { color: #6c757d; }
+.drag-handle:active { cursor: grabbing; }
+
+.managed-stock-item.dragging {
+  opacity: 0.35;
+  background: #f8f9fa;
+}
+.managed-stock-item.drag-over {
+  border-top: 2px solid #0d6efd;
+  background: #f0f6ff;
+}
+
+/* Responsive adjustments */
+@media (max-width: 576px) {
+  .navbar-brand { font-size: 1rem; }
+  #stocks-table { font-size: 0.82rem; }
+  .managed-stock-item { flex-wrap: wrap; gap: 0.4rem; }
+}
+
+/* Currency & Market colouring */
+.col-currency { color: #0d6efd; font-weight: 500; }
+
+.col-market { font-weight: 500; }
+.market-NMS, .market-NGM, .market-NCM { color: #198754; }
+.market-NYQ, .market-ASE              { color: #9c27b0; }
+.market-PCX, .market-BTS              { color: #0d9488; }
+.market-NGM                           { color: #e67e22; }
+.market-default                        { color: #6c757d; }
+.col-market-sep { color: #ccc; margin: 0 4px; }
+
+/* Card */
+.card {
+  border: 1px solid #dee2e6;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+.card-header {
+  background: #f1f3f5;
+  border-bottom: 1px solid #dee2e6;
+  padding: 0.6rem 1rem;
+  font-size: 0.9rem;
+}
+
+/* ── DCA weight column ─────────────────────────────────────────── */
+.dca-weight {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.dca-weight-high { color: #198754; }   /* 2.0 — buy double (green)  */
+.dca-weight-mid  { color: #6c757d; }   /* 1.0 — baseline   (grey)   */
+.dca-weight-low  { color: #dc3545; }   /* 0.5 — buy half   (red)    */
+
+/* ── Portfolio tab ─────────────────────────────────────────────── */
+.portfolio-bucket-card {
+  border-left: 4px solid #0d6efd;
+  transition: box-shadow 0.15s;
+}
+.portfolio-bucket-card:hover {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+}
+#holdings-table td, #holdings-table th { white-space: nowrap; }
+#rec-body table td, #rec-body table th { padding: 0.35rem 0.6rem; }

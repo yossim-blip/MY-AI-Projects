@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.pyc
+backend/.venv/
+.pytest_cache/
+
+# Local data (personal holdings / price cache)
+data/
+
+# Local Claude settings
+.claude/settings.local.json

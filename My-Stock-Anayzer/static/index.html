@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock Analyzer</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-dark bg-dark px-3 py-2">
+  <span class="navbar-brand fw-bold fs-5 d-flex align-items-center gap-2">
+    <img src="/static/favicon.svg" width="28" height="28" alt="logo" style="border-radius:6px;" />
+    Stock Analyzer
+  </span>
+  <div class="d-flex align-items-center gap-3">
+    <span id="last-updated" class="text-muted small"></span>
+    <button class="btn btn-sm btn-outline-info d-none" id="btn-analyze" title="Show price chart for selected stock">
+      <i class="bi bi-graph-up me-1"></i>Analyze in Graph
+    </button>
+    <button class="btn btn-sm btn-outline-secondary d-none" id="btn-reset-sort" title="Reset to your saved custom order">
+      <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Sort
+    </button>
+    <button class="btn btn-sm btn-outline-success" id="btn-refresh-all" title="Refresh all stocks">
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh All
+    </button>
+  </div>
+</nav>
+
+<!-- Tabs -->
+<div class="container-fluid px-3 pt-3">
+  <ul class="nav nav-tabs" id="mainTabs">
+    <li class="nav-item">
+      <button class="nav-link active" data-tab="dashboard">
+        <i class="bi bi-speedometer2 me-1"></i>Dashboard
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" data-tab="manage">
+        <i class="bi bi-sliders me-1"></i>Manage Stocks
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" data-tab="portfolio">
+        <i class="bi bi-pie-chart-fill me-1"></i>Portfolio
+      </button>
+    </li>
+  </ul>
+</div>
+
+<!-- Dashboard Tab -->
+<div id="tab-dashboard" class="tab-pane container-fluid px-3 pt-3">
+  <div id="dashboard-loading" class="text-center py-5 text-muted">
+    <div class="spinner-border spinner-border-sm me-2"></div>Loading stocks...
+  </div>
+  <div id="dashboard-empty" class="text-center py-5 text-muted d-none">
+    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+    No stocks tracked yet. Go to <strong>Manage Stocks</strong> to add some.
+  </div>
+  <div id="dashboard-table-wrap" class="d-none">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" id="stocks-table">
+        <thead class="table-dark">
+          <tr>
+            <th class="sortable" data-col="symbol">Symbol <i class="bi bi-arrow-down-up sort-icon"></i></th>
+            <th>Name</th>
+            <th class="sortable" data-col="last_close">Last Close <i class="bi bi-arrow-down-up sort-icon"></i></th>
+            <th class="sortable" data-col="change_pct">Change <i class="bi bi-arrow-down-up sort-icon"></i></th>
+            <th class="sortable" data-col="sma_150">SMA-150 <i class="bi bi-arrow-down-up sort-icon"></i></th>
+            <th class="sortable" data-col="year_high">1Y High <i class="bi bi-arrow-down-up sort-icon"></i></th>
+            <th class="sortable" data-col="sma_dist_pct">SMA DIST. <i class="bi bi-arrow-down-up sort-icon"></i></th>
+            <th class="sortable" data-col="high_dist_pct">HIGH DIST. <i class="bi bi-arrow-down-up sort-icon"></i></th>
+            <th class="sortable" data-col="tom_nash">TOM NASH <i class="bi bi-arrow-down-up sort-icon"></i></th>
+            <th class="sortable" data-col="dca_weight" title="DCA multiplier: 2.0 when ≥20% below the 52-week high (buy double), 0.5 when within 5% of the high (buy half), 1.0 otherwise. Multiply by your monthly budget.">WEIGHT <i class="bi bi-arrow-down-up sort-icon"></i></th>
+            <th class="sortable" data-col="last_date">Last Date <i class="bi bi-arrow-down-up sort-icon"></i></th>
+            <th class="sortable" data-col="last_updated" title="When prices for this stock were last refreshed from Yahoo Finance (local time).">Last Updated <i class="bi bi-arrow-down-up sort-icon"></i></th>
+            <th>Market</th>
+          </tr>
+        </thead>
+        <tbody id="stocks-tbody"></tbody>
+      </table>
+    </div>
+    <div class="text-muted small mt-2 px-1" id="stock-count"></div>
+  </div>
+
+  <!-- Chart panel -->
+  <div id="chart-panel" class="d-none mt-3">
+    <div class="card chart-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-3">
+          <span class="fw-semibold" id="chart-title">—</span>
+          <span class="badge bg-secondary" id="chart-sma-badge">SMA-150</span>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+          <div id="chart-loading" class="text-muted small d-none">
+            <span class="spinner-border spinner-border-sm me-1"></span>Loading…
+          </div>
+          <div class="d-flex gap-2 chart-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#0d6efd"></span>Close</span>
+            <span class="legend-item"><span class="legend-dot legend-dashed" style="background:#fd7e14"></span>SMA-150</span>
+          </div>
+          <button class="btn btn-sm btn-outline-secondary" id="btn-close-chart">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      </div>
+      <div class="card-body p-2">
+        <canvas id="stock-chart" height="100"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Manage Stocks Tab -->
+<div id="tab-manage" class="tab-pane container-fluid px-3 pt-3 d-none">
+  <!-- Add stock form -->
+  <div class="card mb-4" style="max-width:520px">
+    <div class="card-header fw-semibold">
+      <i class="bi bi-plus-circle me-1"></i>Add Stock
+    </div>
+    <div class="card-body">
+      <form id="add-stock-form" novalidate>
+        <div class="row g-2 mb-2">
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Symbol <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <input type="text" class="form-control" id="input-symbol" placeholder="e.g. AAPL, MSFT, BTC-USD" required autocomplete="off" />
+              <button class="btn btn-outline-secondary" type="button" id="btn-lookup" title="Look up symbol on Yahoo Finance">
+                <span id="btn-lookup-spinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
+                <i class="bi bi-search me-1" id="btn-lookup-icon"></i>Lookup
+              </button>
+            </div>
+            <div class="form-text">Enter the Yahoo Finance ticker and click Lookup to verify</div>
+          </div>
+        </div>
+        <!-- Lookup result preview -->
+        <div id="lookup-result" class="alert py-2 mb-2 d-none small">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+            <strong id="lookup-name" class="me-1"></strong>
+            <span class="badge bg-secondary" id="lookup-market"></span>
+            <span class="badge bg-primary" id="lookup-currency"></span>
+          </div>
+        </div>
+        <div id="lookup-error" class="alert alert-warning py-2 mb-2 d-none small"></div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Market <span class="text-muted">(optional)</span></label>
+            <input type="text" class="form-control" id="input-market" placeholder="e.g. NASDAQ, NYSE" />
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Currency <span class="text-muted">(optional)</span></label>
+            <input type="text" class="form-control" id="input-currency" placeholder="e.g. USD, EUR" />
+          </div>
+        </div>
+        <div id="add-error" class="alert alert-danger py-2 d-none small"></div>
+        <div id="add-success" class="alert alert-success py-2 d-none small"></div>
+        <button type="submit" class="btn btn-success w-100" id="btn-add">
+          <span id="btn-add-spinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
+          <i class="bi bi-plus-circle me-1"></i>Add Stock
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Tracked stocks list -->
+  <div class="card" style="max-width:720px">
+    <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-list-ul me-1"></i>Tracked Stocks</span>
+      <span class="badge bg-secondary" id="tracked-count">0</span>
+    </div>
+    <div id="manage-loading" class="text-center py-4 text-muted">
+      <div class="spinner-border spinner-border-sm me-2"></div>Loading...
+    </div>
+    <div id="manage-empty" class="text-center py-4 text-muted d-none">
+      <i class="bi bi-inbox me-1"></i>No stocks tracked yet.
+    </div>
+    <ul class="list-group list-group-flush" id="managed-stocks-list"></ul>
+  </div>
+</div>
+
+<!-- Portfolio Tab -->
+<div id="tab-portfolio" class="tab-pane container-fluid px-3 pt-3 d-none">
+
+  <!-- Config bar -->
+  <div class="card mb-3">
+    <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-sliders me-1"></i>Portfolio Settings</span>
+      <div class="d-flex gap-2">
+        <div id="cfg-sum-warning" class="text-warning small d-none align-self-center">
+          <i class="bi bi-exclamation-triangle me-1"></i>Targets must sum to 100
+        </div>
+        <button class="btn btn-sm btn-outline-success" id="btn-save-config">Save</button>
+      </div>
+    </div>
+    <div class="card-body py-2">
+      <div class="row g-2 align-items-end flex-wrap">
+        <div class="col-auto">
+          <label class="form-label small fw-semibold mb-1">Indexes %</label>
+          <input type="number" class="form-control form-control-sm" id="cfg-indexes" style="width:80px" min="0" max="100">
+        </div>
+        <div class="col-auto">
+          <label class="form-label small fw-semibold mb-1">Stocks %</label>
+          <input type="number" class="form-control form-control-sm" id="cfg-stocks" style="width:80px" min="0" max="100">
+        </div>
+        <div class="col-auto">
+          <label class="form-label small fw-semibold mb-1">Crypto %</label>
+          <input type="number" class="form-control form-control-sm" id="cfg-crypto" style="width:80px" min="0" max="100">
+        </div>
+        <div class="col-auto">
+          <label class="form-label small fw-semibold mb-1">Monthly Budget (NIS)</label>
+          <input type="number" class="form-control form-control-sm" id="cfg-budget" style="width:130px">
+        </div>
+        <div class="col-auto">
+          <label class="form-label small fw-semibold mb-1">
+            USD→NIS <span class="text-muted small" id="fx-live-label"></span>
+          </label>
+          <input type="number" class="form-control form-control-sm" id="cfg-fx"
+                 step="0.001" style="width:110px" placeholder="override">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div id="portfolio-loading" class="text-center py-5 text-muted">
+    <div class="spinner-border spinner-border-sm me-2"></div>Loading portfolio…
+  </div>
+
+  <!-- Main content -->
+  <div id="portfolio-content" class="d-none">
+
+    <!-- Charts row -->
+    <div class="row g-3 mb-3">
+      <div class="col-lg-8">
+        <div class="card h-100">
+          <div class="card-header fw-semibold">
+            <i class="bi bi-bar-chart-fill me-1"></i>Allocation vs Target
+          </div>
+          <div class="card-body p-2">
+            <canvas id="chart-allocation" height="90"></canvas>
+            <div id="allocation-detail" class="d-none"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="card h-100">
+          <div class="card-header fw-semibold">
+            <i class="bi bi-pie-chart-fill me-1"></i>Current Split
+          </div>
+          <div class="card-body p-2">
+            <div class="d-flex justify-content-center">
+              <canvas id="chart-donut" style="max-height:180px;max-width:180px"></canvas>
+            </div>
+            <div id="donut-legend" class="mt-2 small px-1"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bucket summary cards -->
+    <div class="row g-3 mb-3" id="bucket-cards"></div>
+
+    <!-- Buy recommendation -->
+    <div class="card mb-3">
+      <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-cash-coin me-1"></i>Monthly Buy Recommendation</span>
+        <div class="d-flex align-items-center gap-2">
+          <label class="small fw-semibold mb-0">Budget (NIS)</label>
+          <input type="number" class="form-control form-control-sm" id="rec-budget" style="width:120px">
+          <button class="btn btn-sm btn-outline-primary" id="btn-calc-rec">Calculate</button>
+        </div>
+      </div>
+      <div class="card-body p-0" id="rec-body"></div>
+    </div>
+
+    <!-- Holdings detail -->
+    <div class="card mb-3">
+      <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-table me-1"></i>Holdings Detail</span>
+        <button class="btn btn-sm btn-success" id="btn-add-holding">
+          <i class="bi bi-plus-circle me-1"></i>Add
+        </button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small" id="holdings-table">
+          <thead class="table-dark">
+            <tr>
+              <th class="h-sortable" data-hcol="bucket">Bucket <i class="bi bi-arrow-down-up sort-icon"></i></th>
+              <th class="h-sortable" data-hcol="label">Label <i class="bi bi-arrow-down-up sort-icon"></i></th>
+              <th>Kind</th>
+              <th>Qty / NIS</th>
+              <th class="h-sortable" data-hcol="native_price">Price <i class="bi bi-arrow-down-up sort-icon"></i></th>
+              <th class="h-sortable" data-hcol="value_nis">Value (NIS) <i class="bi bi-arrow-down-up sort-icon"></i></th>
+              <th class="h-sortable" data-hcol="pct_bucket">% Bucket <i class="bi bi-arrow-down-up sort-icon"></i></th>
+              <th class="h-sortable" data-hcol="pct_total">% Total <i class="bi bi-arrow-down-up sort-icon"></i></th>
+              <th class="h-sortable" data-hcol="tom_action">Tom <i class="bi bi-arrow-down-up sort-icon"></i></th>
+              <th class="h-sortable" data-hcol="tom_weight">Weight <i class="bi bi-arrow-down-up sort-icon"></i></th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="holdings-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /portfolio-content -->
+</div><!-- /tab-portfolio -->
+
+<!-- Add / Edit holding modal -->
+<div class="modal fade" id="holdingModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="holdingModalTitle">Add Holding</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="modal-holding-id">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Bucket</label>
+          <select class="form-select" id="modal-bucket">
+            <option value="indexes">Indexes</option>
+            <option value="stocks">Stocks</option>
+            <option value="crypto">Crypto</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Label</label>
+          <input type="text" class="form-control" id="modal-label" placeholder="e.g. TSLA, Nasdaq">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Kind</label>
+          <select class="form-select" id="modal-kind">
+            <option value="quantity">Quantity (auto-valued from price)</option>
+            <option value="value">Value (fixed NIS amount)</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">
+            Symbol <span class="text-muted">(required for Quantity; optional for Value → supplies Tom weight)</span>
+          </label>
+          <input type="text" class="form-control text-uppercase" id="modal-symbol" placeholder="e.g. TSLA, QQQ">
+        </div>
+        <div id="modal-qty-group" class="mb-3">
+          <label class="form-label small fw-semibold">Quantity (shares/units)</label>
+          <input type="number" class="form-control" id="modal-quantity" step="any" min="0">
+        </div>
+        <div id="modal-val-group" class="mb-3 d-none">
+          <label class="form-label small fw-semibold">Value (NIS)</label>
+          <input type="number" class="form-control" id="modal-value-nis" step="any" min="0">
+        </div>
+        <div id="modal-error" class="alert alert-danger py-2 small d-none"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-success" id="btn-save-holding">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toast-container"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="/static/js/app.js?v=4"></script>
+</body>
+</html>
