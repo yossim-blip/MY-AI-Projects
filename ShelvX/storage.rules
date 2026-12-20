@@ -1,0 +1,30 @@
+rules_version = '2';
+
+// ShelvX Stage 3 and 6. Default deny. Membership is read from Firestore (a rule may read at most two documents).
+// Files are written once under a random id and never overwritten, so a cached copy is never stale.
+// Limits mirror FILE_LIMITS in shared/src/files.ts.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isMember(hid) {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/households/$(hid)/members/$(request.auth.uid));
+    }
+    // Savings mode (Stage 6). It takes the place of a check that the item exists, because a rule may read only two
+    // documents. Files that no item points to are part of the total volume administrators see.
+    function saving() {
+      return firestore.exists(/databases/(default)/documents/config/app)
+        && firestore.get(/databases/(default)/documents/config/app).data.savings == true;
+    }
+    function fileOk() {
+      return request.resource.size > 0 && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+    }
+
+    match /households/{hid}/items/{itemId}/{fileId} {
+      allow get: if isMember(hid);
+      allow create: if resource == null && fileOk() && isMember(hid) && !saving();
+      allow delete: if isMember(hid);
+    }
+  }
+}

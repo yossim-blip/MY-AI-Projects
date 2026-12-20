@@ -1,0 +1,36 @@
+{
+  "name": "shelvx",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "functions",
+    "app"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "typecheck": "tsc -p shared --noEmit && tsc -p functions --noEmit && tsc -p app --noEmit && tsc -p e2e --noEmit",
+    "test": "node --test scripts/java-env.test.mjs scripts/demo-data.test.mjs scripts/run-alerts.test.mjs scripts/make-admin.test.mjs && npm test --workspaces --if-present",
+    "test:rules": "node scripts/with-java.mjs firebase emulators:exec --only firestore,storage --project demo-shelvx \"vitest run -c vitest.rules.config.ts\"",
+    "test:functions": "node scripts/with-java.mjs firebase emulators:exec --only firestore,storage --project demo-shelvx \"vitest run -c vitest.functions.config.ts\"",
+    "build": "npm run build -w @shelvx/functions && npm run build -w app",
+    "test:e2e": "npm run build -w @shelvx/functions && node scripts/with-java.mjs firebase emulators:exec --only auth,firestore,functions,storage --project demo-shelvx \"playwright test\"",
+    "check": "npm run typecheck && npm test && npm run test:rules && npm run test:functions && npm run build && npm run test:e2e",
+    "invite": "node scripts/invite.mjs",
+    "demo": "node scripts/demo-data.mjs",
+    "alerts": "node scripts/run-alerts.mjs",
+    "admin": "node scripts/make-admin.mjs"
+  },
+  "overrides": {
+    "vite": "^8.4.4"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@playwright/test": "^1.66.0",
+    "firebase-admin": "^14.7.0",
+    "firebase-tools": "^15.40.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2"
+  }
+}

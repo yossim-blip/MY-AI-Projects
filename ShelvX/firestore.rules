@@ -1,0 +1,178 @@
+rules_version = '2';
+
+// ShelvX Stage 1-6. Default deny; every path below is an explicit exception.
+// Clients never create users/households/members or touch allowlist: the
+// `bootstrapUser` function (Admin SDK) does that.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+
+    function isMember(hid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/households/$(hid)/members/$(request.auth.uid));
+    }
+
+    function validText(v, max) { return v is string && v.size() >= 1 && v.size() <= max; }
+    // A name people see: at least one character that is not a space.
+    function validName(v, max) { return validText(v, max) && v.trim().size() >= 1; }
+
+    // marketingOptIn: exactly three keys, server time, short text version.
+    function validOptIn(o) {
+      return o is map
+        && o.keys().hasOnly(['granted', 'changedAt', 'textVersion'])
+        && o.keys().hasAll(['granted', 'changedAt', 'textVersion'])
+        && o.granted is bool
+        && o.changedAt == request.time
+        && validText(o.textVersion, 20);
+    }
+
+    // ---- Inventory (Stage 2). Limits mirror LIMITS in shared/src/inventory.ts. ----
+    function textMax(v, max) { return v is string && v.size() <= max; }
+    function nameOk(v, max) { return v is string && v.trim().size() >= 1 && v.size() <= max; }
+    function idOk(v) { return v is string && v.size() >= 1 && v.size() <= 128; }
+    function dateOrNull(v) {
+      return v == null || (v is string && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'));
+    }
+    // Rules have no loops: check up to 10 tags by index.
+    function tagOk(t, i) { return t.size() <= i || (t[i] is string && t[i].trim().size() >= 1 && t[i].size() <= 30); }
+    function tagsOk(t) {
+      return t is list && t.size() <= 10
+        && tagOk(t, 0) && tagOk(t, 1) && tagOk(t, 2) && tagOk(t, 3) && tagOk(t, 4)
+        && tagOk(t, 5) && tagOk(t, 6) && tagOk(t, 7) && tagOk(t, 8) && tagOk(t, 9);
+    }
+
+    // Shape shared by create and update. `deletedAt` and `createdAt` are checked by the callers.
+    function itemShapeOk(d) {
+      return d.keys().hasOnly(['name', 'description', 'quantity', 'condition', 'locationId', 'category', 'brand', 'model',
+                               'tags', 'purchaseDate', 'warrantyExpiresOn', 'photo', 'documents',
+                               'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'deletedAt'])
+        && d.keys().hasAll(['name', 'description', 'quantity', 'condition', 'locationId', 'category', 'brand', 'model',
+                            'tags', 'purchaseDate', 'warrantyExpiresOn', 'photo', 'documents',
+                            'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'deletedAt'])
+        && nameOk(d.name, 120) && textMax(d.description, 2000)
+        && d.quantity is int && d.quantity >= 1 && d.quantity <= 9999
+        && d.condition in ['new', 'good', 'worn', 'broken']
+        && d.category in ['tools', 'electronics', 'appliances', 'garden', 'home', 'furniture', 'sports', 'automotive', 'other']
+        && idOk(d.locationId) && textMax(d.brand, 80) && textMax(d.model, 80) && tagsOk(d.tags)
+        && dateOrNull(d.purchaseDate) && dateOrNull(d.warrantyExpiresOn)
+        && d.createdBy is string && d.updatedBy == request.auth.uid
+        && d.updatedAt == request.time;
+    }
+    // ---- Files (Stage 3). Limits mirror FILE_LIMITS in shared/src/files.ts. ----
+    // A FileRef points at a file of this very item: households/{hid}/items/{id}/{fileId}.
+    // The path is split once: the rules engine stops at 1,000 expressions per request, and five of these run per edit.
+    function fileRefOk(f, hid, id, types) {
+      let p = f.path.split('/');
+      return f is map
+        && f.keys().hasOnly(['path', 'contentType', 'size', 'originalName'])
+        && f.keys().hasAll(['path', 'contentType', 'size', 'originalName'])
+        && p.size() == 5 && p[0:4] == ['households', hid, 'items', id] && idOk(p[4])
+        && f.contentType in types
+        && f.size is int && f.size >= 1 && f.size <= 10485760
+        && f.originalName is string && f.originalName.size() >= 1 && f.originalName.size() <= 200;
+    }
+    function photoOk(p, hid, id) { return p == null || fileRefOk(p, hid, id, ['image/jpeg', 'image/png', 'image/webp']); }
+    // Documents change one at a time, the way arrayUnion (appends) and arrayRemove behave. Only the new entry is
+    // validated: validating all five on every edit exceeds the 1,000-expression limit. Older entries were
+    // validated when they were added.
+    function documentsOk(n, o, hid, id) {
+      return n == o
+        || (n is list && n.size() == o.size() + 1 && n.size() <= 5 && (o.size() == 0 || n[0:o.size()] == o)
+            && fileRefOk(n[o.size()], hid, id, ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']))
+        || (n is list && n.size() == o.size() - 1 && n.hasOnly(o));
+    }
+
+    function locationShapeOk(d, id) {
+      return d.keys().hasOnly(['name', 'kind', 'parentId', 'createdAt', 'updatedAt', 'deletedAt'])
+        && d.keys().hasAll(['name', 'kind', 'parentId', 'createdAt', 'updatedAt', 'deletedAt'])
+        && nameOk(d.name, 80)
+        && d.kind in ['building', 'room', 'yard', 'storage', 'cabinet', 'shelf', 'box', 'other']
+        && (d.parentId == null || (idOk(d.parentId) && d.parentId != id))
+        && d.updatedAt == request.time
+        && d.deletedAt == null;
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+             ['displayName', 'locale', 'activeHouseholdId', 'pushEnabled', 'emailEnabled', 'marketingOptIn'])
+        && validName(request.resource.data.displayName, 80)
+        && request.resource.data.locale is string
+        && request.resource.data.locale.matches('^[a-z]{2}$')
+        && request.resource.data.pushEnabled is bool
+        && request.resource.data.emailEnabled is bool
+        && (request.resource.data.activeHouseholdId == resource.data.activeHouseholdId
+            || isMember(request.resource.data.activeHouseholdId))
+        && (request.resource.data.marketingOptIn == resource.data.marketingOptIn
+            || validOptIn(request.resource.data.marketingOptIn));
+
+      // Devices that get pushes (Stage 5): each person manages their own.
+      match /devices/{deviceId} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['fcmToken', 'lastSeenAt'])
+          && request.resource.data.keys().hasAll(['fcmToken', 'lastSeenAt'])
+          && validText(request.resource.data.fcmToken, 4096)
+          && request.resource.data.lastSeenAt == request.time;
+      }
+    }
+
+    match /households/{hid} {
+      allow get: if isMember(hid);
+      // The owner, unless their access is closed (no membership then).
+      allow update: if isMember(hid) && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'timeZone', 'country'])
+        && validName(request.resource.data.name, 80)
+        && request.resource.data.timeZone is string
+        && request.resource.data.timeZone.size() <= 64
+        && request.resource.data.timeZone.matches('^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$')
+        && (request.resource.data.country == null
+            || (request.resource.data.country is string && request.resource.data.country.matches('^[A-Z]{2}$')));
+
+      match /members/{uid} {
+        allow read: if isMember(hid);
+      }
+
+      // Items and locations: members only, never hard-deleted. Rows may reference a missing location on
+      // purpose (an offline edit must not be discarded); the app shows them under "No location".
+      match /items/{id} {
+        allow read: if isMember(hid);
+        allow create: if isMember(hid)
+          && itemShapeOk(request.resource.data)
+          && request.resource.data.photo == null && request.resource.data.documents == []
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.deletedAt == null;
+        allow update: if isMember(hid)
+          && itemShapeOk(request.resource.data)
+          && (request.resource.data.photo == resource.data.photo || photoOk(request.resource.data.photo, hid, id))
+          && (documentsOk(request.resource.data.documents, resource.data.documents, hid, id))
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && (request.resource.data.deletedAt == resource.data.deletedAt
+              || request.resource.data.deletedAt == null
+              || request.resource.data.deletedAt == request.time);
+      }
+      match /locations/{id} {
+        allow read: if isMember(hid);
+        allow create: if isMember(hid)
+          && locationShapeOk(request.resource.data, id)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isMember(hid)
+          && resource.data.deletedAt == null
+          && locationShapeOk(request.resource.data, id)
+          && request.resource.data.createdAt == resource.data.createdAt;
+      }
+    }
+
+    // Savings mode: read only to explain a refused upload.
+    match /config/app { allow get: if signedIn(); }
+
+    // Collection group query: a caller may list only their own membership documents.
+    match /{path=**}/members/{uid} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+  }
+}
